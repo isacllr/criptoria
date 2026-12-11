@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Criptória: A Lâmina Primordial</title>
+<meta name="claude:search" content="Criptória é um RPG 2D em pixel art que ensina criptografia jogando: o herói explora a vila, a floresta, o templo, a cripta e a torre, girando a Roda de César, montando chaves de Vigenère com runas, pisando em placas de bits para resolver XOR e forjando chaves RSA com minérios primos. O jogador escolhe entre quatro heróis, ganha experiência derrotando monstros e distribui pontos de atributo para vencer quatro chefes com escudos cifrados, um deles de nome cifrado. Depois quebra um pergaminho RSA fatorando n e enfrenta um dragão bônus. Parecido com um Zelda clássico de visão de cima, com grimório educativo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@500;700;800&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: aventura de fantasia noturna, calorosa e curiosa, como um RPG de 16 bits.
+   IDEA: um reino onde segredos são literalmente portas, rodas, runas e minérios.
+   PICTURE: o próprio mundo em pixel art preenche a tela; a interface é um pergaminho.
+   COLOUR and TYPE: ameixa profunda, ouro de vela, pergaminho; Pixelify Sans, Nunito, VT323 para cifras.
+   LAYOUT: jogo em tela cheia, HUD discreto nos cantos, folhas de pergaminho sobem por baixo no celular. */
+:root{--plum:#1c1330;--plum2:#2a1d45;--gold:#f2c14e;--parch:#f3e6c4;--parch2:#e6d3a3;--ink:#2a1d12;--red:#c8324a;--cyan:#59d8e6;--green:#3c9a54}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0d0a18;overflow:hidden;color:var(--parch);font:16px/1.5 Nunito,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+button{font:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:min(62vw,420px);z-index:5}
+#hearts{display:flex;gap:2px;flex-wrap:wrap}
+#hearts svg{width:20px;height:18px;filter:drop-shadow(0 1px 0 #000)}
+#selos{display:flex;gap:5px}
+.selo{font:700 12px 'Pixelify Sans',sans-serif;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#0008;border:2px solid #ffffff30;color:#ffffff50}
+.selo.on{background:radial-gradient(circle at 35% 30%,#ffe9a3,#c99a2e);border-color:#fff3c4;color:#3b2508;box-shadow:0 0 10px #f2c14e88}
+#lvl{display:flex;align-items:center;gap:7px;font:700 13px 'Pixelify Sans',sans-serif;color:#fff3c4;text-shadow:0 1px 0 #000}
+.xpb{display:block;width:90px;height:8px;background:#0009;border:1px solid #fff5;border-radius:5px;overflow:hidden}.xpb i{display:block;height:100%;background:linear-gradient(#b8fbff,#2aa7c9)}
+#obj{font-size:13px;line-height:1.35;background:#120c20cc;border:1px solid #ffffff22;border-radius:8px;padding:6px 9px;color:#f7ecd0;text-shadow:0 1px 0 #000}
+#obj b{color:var(--gold);font-family:'Pixelify Sans',sans-serif;font-weight:700;display:block;font-size:12px}
+#hudr{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:6px;z-index:5;flex-wrap:wrap;justify-content:flex-end;max-width:40vw}
+.hb{background:#1c1330e6;color:var(--parch);border:2px solid #f2c14e88;border-radius:10px;padding:8px 12px;min-height:40px;font:700 14px 'Pixelify Sans',sans-serif}
+.hb:focus-visible{outline:3px solid var(--cyan)}
+.hb.glow{animation:glow 1.2s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 14px #f2c14e;border-color:#ffe9a3}}
+#bossbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));width:min(520px,88vw);z-index:4;pointer-events:none;text-align:center}
+body.touch #bossbar{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 118px)}
+#bossbar b{font:700 15px 'Pixelify Sans',sans-serif;color:#ffd7e0;text-shadow:0 2px 0 #000}
+#bossbar .bar{height:12px;background:#000a;border:2px solid #fff6;border-radius:6px;overflow:hidden;margin-top:3px}
+#bossbar .bar i{display:block;height:100%;background:linear-gradient(#ff6b81,#b8243f);transition:width .2s}
+#bossbar.sh .bar i{background:linear-gradient(#8ff0ff,#2aa7c9)}
+#bossbar small{display:block;font-size:12px;color:#d9e8ff;text-shadow:0 1px 0 #000;margin-top:2px}
+#panel{position:fixed;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));z-index:4;pointer-events:none;background:#120c20e8;border:2px solid #59d8e6aa;border-radius:12px;padding:8px 12px;width:min(470px,94vw);font-size:13px;color:#eaf6ff}
+body.touch #panel{top:auto;bottom:190px}
+#panel h4{margin:0 0 4px;font:700 14px 'Pixelify Sans',sans-serif;color:var(--cyan)}
+#panel .ct,#panel .pt{font:22px/1 VT323,monospace;letter-spacing:2px}
+#panel .pt{color:#ffe9a3}#panel .pt.ok{color:#7dffa1}
+#panel small{color:#b8c6dd}
+#toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:8;pointer-events:none;font:700 clamp(18px,4vw,26px) 'Pixelify Sans',sans-serif;color:#fff3c4;text-shadow:0 3px 0 #000,0 0 18px #f2c14e;text-align:center;opacity:0;transition:opacity .3s;width:90vw}
+#toast.on{opacity:1}
+#zone{position:fixed;left:0;right:0;top:22%;text-align:center;z-index:7;pointer-events:none;opacity:0;transition:opacity .6s}
+#zone.on{opacity:1}
+#zone b{display:block;font:700 clamp(26px,6vw,46px)/1.05 'Pixelify Sans',sans-serif;color:#fff3c4;text-shadow:0 4px 0 #000,0 0 24px #000}
+#zone span{font-size:15px;color:#e8dcff;text-shadow:0 2px 0 #000}
+</style>
+<canvas id="cv" aria-label="Mundo do jogo"></canvas>
+<div id="hud"><div id="hearts"></div><div id="lvl"></div><div id="selos"></div><div id="obj"></div></div>
+<div id="hudr"><button class="hb" id="bScroll" hidden>Pergaminho</button><button class="hb" id="bKeys" hidden>Chaves</button><button class="hb" id="bStats">Atributos</button><button class="hb" id="bBook">Grimório</button></div>
+<div id="bossbar" hidden><b id="bbName"></b><div class="bar"><i id="bbFill"></i></div><small id="bbSub"></small></div>
+<div id="panel" hidden></div>
+<div id="toast"></div>
+<div id="zone"><b id="zoneN"></b><span id="zoneS"></span></div>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="hh"><stop offset="50%" stop-color="#e8414b"/><stop offset="50%" stop-color="#3a2b45"/></linearGradient></defs></svg>
+
+<style>
+#joy{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:radial-gradient(#ffffff14,#ffffff08);border:2px solid #ffffff30;z-index:6;display:none;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8,#f2c14e66);border:2px solid #fff8}
+.tb{position:fixed;z-index:6;display:none;border-radius:50%;border:3px solid #fff6;color:#fff;font:700 15px 'Pixelify Sans',sans-serif;touch-action:none;text-shadow:0 1px 0 #000}
+#tA{right:max(22px,env(safe-area-inset-right));bottom:max(40px,env(safe-area-inset-bottom));width:84px;height:84px;background:radial-gradient(circle at 35% 30%,#ff8a8a,#b8243f)}
+#tB{right:max(118px,calc(env(safe-area-inset-right) + 96px));bottom:max(96px,env(safe-area-inset-bottom));width:66px;height:66px;background:radial-gradient(circle at 35% 30%,#8ff0ff,#2a78b8)}
+#tB.near{box-shadow:0 0 18px #8ff0ff;border-color:#fff}
+.tb svg{width:34px;height:34px;display:block;margin:auto}
+body.touch #joy,body.touch .tb{display:block}
+</style>
+<div id="joy"><i></i></div>
+<button class="tb" id="tA" aria-label="Atacar"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5 19L19 5M15 5h4v4M7 13l4 4M5 17l2 2"/></svg></button>
+<button class="tb" id="tB" aria-label="Interagir"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v10M12 19v.5"/></svg></button>
+
+<style>
+#dlg{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));width:min(680px,94vw);z-index:9;background:linear-gradient(#251842f2,#170f2bf2);border:3px solid var(--gold);border-radius:14px;padding:14px 18px 26px;box-shadow:0 10px 0 #0006;cursor:pointer}
+#dlg b{font:700 17px 'Pixelify Sans',sans-serif;color:var(--gold)}
+#dlg p{margin:4px 0 0;font-size:17px;line-height:1.5;color:#fbf1d9}
+#dlg p em{color:#8ff0ff;font-style:normal;font-weight:800}
+#dlg .nx{position:absolute;right:16px;bottom:6px;font:700 13px 'Pixelify Sans',sans-serif;color:#f2c14ecc;animation:bob 1s infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+#ov{position:fixed;inset:0;z-index:10;background:#07040fb8;display:flex;align-items:center;justify-content:center;padding:12px}
+#ov[hidden],#dlg[hidden]{display:none}
+.sheet{position:relative;background:linear-gradient(var(--parch),var(--parch2));color:var(--ink);border-radius:14px;border:3px solid #8a6a3a;box-shadow:0 14px 40px #000c,inset 0 0 40px #b4925a55;width:min(640px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:20px clamp(14px,4vw,26px) 22px;touch-action:pan-y;user-select:text;-webkit-user-select:text}
+@media (max-width:600px){#ov{align-items:flex-end;padding:0}.sheet{border-radius:16px 16px 0 0;max-height:88dvh}}
+.sheet h2{font:700 clamp(24px,5vw,32px)/1.05 'Pixelify Sans',sans-serif;margin:0 40px 8px 0;color:#3b2508}
+.sheet h3{font:700 18px 'Pixelify Sans',sans-serif;margin:16px 0 4px;color:#5a2a12}
+.sheet p{margin:6px 0}
+.sheet .x{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:50%;border:2px solid #8a6a3a;background:#fff6;color:#3b2508;font:700 22px/1 sans-serif}
+.btn{background:#3b2a6b;color:#fff3c4;border:none;border-radius:10px;padding:10px 16px;min-height:44px;font:700 15px 'Pixelify Sans',sans-serif;box-shadow:0 3px 0 #1e1440;margin:4px 4px 4px 0}
+.btn:disabled{opacity:.4}
+.btn.gold{background:#c9902a;color:#2b1a05;box-shadow:0 3px 0 #7a5410}
+.btn:focus-visible,.chip:focus-visible,.bit:focus-visible{outline:3px solid #2a78b8;outline-offset:2px}
+.chip{background:#fff8;border:2px solid #8a6a3a;color:#3b2508;border-radius:10px;min-width:48px;min-height:44px;padding:6px 10px;font:700 18px 'Pixelify Sans',sans-serif;margin:3px}
+.chip.on{background:#3b2a6b;color:#fff3c4;border-color:#3b2a6b}
+.chip.bad{background:#e9b3a8;border-color:#a33;text-decoration:line-through}
+.ct,.pt,.mono{font-family:VT323,monospace}
+.sheet .ct{font-size:28px;letter-spacing:3px;color:#5a2a12;word-break:break-word}
+.sheet .pt{font-size:30px;letter-spacing:3px;color:#2b4a8a;word-break:break-word}
+.sheet .pt.ok{color:var(--green)}
+.calc{background:#fff7;border-left:4px solid #8a6a3a;border-radius:6px;padding:8px 12px;font-size:16px}
+.calc b{color:#3b2a6b}
+.good{color:#1f7a3a;font-weight:800}.warn{color:#9a2a1a;font-weight:800}
+.strip{overflow-x:auto;font:18px/1.25 VT323,monospace;background:#fff6;border-radius:8px;padding:6px;margin:8px 0;white-space:nowrap}
+.strip div{display:flex}.strip i{font-style:normal;width:14px;text-align:center;flex:none}.strip .lab{width:68px;flex:none;font:12px Nunito,sans-serif;color:#7a5a3a;align-self:center}
+.strip .r2 i{color:#2b4a8a;font-weight:700}
+.spin{display:flex;align-items:center;gap:8px;margin:6px 0}.spin .btn{margin:0;padding:10px 12px}
+.spin span{font:700 22px 'Pixelify Sans',sans-serif;min-width:80px;text-align:center}
+.slots{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.slot{display:flex;flex-direction:column;align-items:center;border:3px solid var(--c);border-radius:12px;padding:4px;background:#fff8;width:70px}
+.slot.hl{box-shadow:0 0 0 3px #fff,0 0 14px var(--c)}
+.slot button{width:100%;min-height:36px;border:none;border-radius:8px;background:var(--c);color:#fff;font-size:16px}
+.slot span{font:700 30px/1.2 'Pixelify Sans',sans-serif;color:var(--c)}
+.slot small{font-size:12px;color:#5a4a3a;height:16px}
+.vgrid{display:flex;flex-wrap:wrap;gap:3px;margin:8px 0}
+.vc{display:flex;flex-direction:column;align-items:center;width:26px;border-bottom:4px solid var(--c);background:#fff6;border-radius:4px 4px 0 0;font-family:VT323,monospace}
+.vc.sp{width:12px;border:none;background:none}
+.vc i{font-style:normal;font-size:20px;color:#7a5a3a}.vc b{font-size:24px;color:#2b4a8a}
+.vc.hl{background:color-mix(in srgb,var(--c) 30%,#fff)}
+.xr{display:flex;align-items:center;gap:4px;margin:4px 0;flex-wrap:nowrap}
+.xl{width:86px;flex:none;font-size:13px;font-weight:800;color:#5a4a3a}
+.bit{width:32px;height:36px;flex:none;display:grid;place-items:center;border-radius:6px;font:24px VT323,monospace;background:#fff8;border:2px solid #b49a6a;color:#3b2508;padding:0}
+button.bit{border-color:#3b2a6b}
+.bit.on{background:#3b2a6b;color:#fff3c4}
+.bit.m{background:#bfe8c8;border-color:#3c9a54}.bit.n{background:#f3c0b6;border-color:#c0392b}
+.xc{font:24px VT323,monospace;margin-left:6px;color:#2b4a8a;white-space:nowrap}
+.eu{font:clamp(14px,3.6vw,17px)/1.35 VT323,monospace;background:#fff7;border-radius:8px;padding:8px 10px;margin:6px 0;overflow-x:auto;white-space:pre}
+.blocks{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.blk{min-width:58px;min-height:52px;border-radius:8px;border:2px solid #8a6a3a;background:#fff8;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 4px;font-family:VT323,monospace}
+.blk i{font-style:normal;font-size:16px;color:#7a5a3a}.blk b{font-size:26px;color:#1f7a3a;line-height:1}
+button.blk{cursor:pointer;border-color:#3b2a6b}
+.keybox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:10px 0}
+.keybox div{border-radius:12px;padding:10px 12px;border:2px solid}
+.keybox .pub{background:#dff1ff;border-color:#2a78b8}.keybox .pri{background:#ffe2e2;border-color:#b8243f}
+.keybox b{font-family:'Pixelify Sans',sans-serif}
+.codex details{background:#fff6;border:2px solid #b49a6a;border-radius:10px;margin:8px 0;padding:4px 12px}
+.codex summary{font:700 18px 'Pixelify Sans',sans-serif;cursor:pointer;padding:8px 0;color:#3b2508;list-style-position:inside}
+.codex .lock{opacity:.5;font-style:italic}
+.codex table{border-collapse:collapse;margin:6px 0}.codex td,.codex th{border:1px solid #b49a6a;padding:2px 10px;text-align:center;font-family:VT323,monospace;font-size:20px}
+.title h1{font:700 clamp(34px,9vw,58px)/1 'Pixelify Sans',sans-serif;margin:0;color:#3b2508}
+.title .sub{font:700 18px 'Pixelify Sans',sans-serif;color:#8a3a1a;margin:4px 0 12px}
+.title kbd{background:#3b2a6b;color:#fff3c4;border-radius:5px;padding:1px 6px;font:700 13px 'Pixelify Sans',sans-serif}
+.stats .xpb{width:100%;height:12px;border-color:#8a6a3a;background:#fff8}.who{display:flex;gap:14px;align-items:center}.who img{width:66px;height:88px;image-rendering:pixelated;flex:none}.who h2{margin:0}.who p{margin:2px 0}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff7;border:2px solid #b49a6a;border-radius:12px;padding:8px 12px;margin:8px 0}.srow b{font-family:'Pixelify Sans',sans-serif;font-size:18px}.srow span{color:#7a5a3a;font-size:13px;margin-left:6px}.srow small{display:block;font-size:14px}.srow .btn{min-width:52px;font-size:22px}
+.chars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin-top:10px}.char{display:flex;gap:12px;align-items:center;text-align:left;background:#fff8;border:2px solid #8a6a3a;border-radius:12px;padding:10px;color:#2a1d12;min-height:100px}.char img{width:60px;height:80px;image-rendering:pixelated;flex:none}.char b{display:block;font:700 21px 'Pixelify Sans',sans-serif}.char em{display:block;font-style:normal;font-weight:800;color:#8a3a1a}.char small{display:block;font-size:13px;line-height:1.35;margin-top:3px}.char:hover,.char:focus-visible{border-color:#3b2a6b;box-shadow:0 0 0 3px #3b2a6b55;outline:none}
+.lesson{background:#3b2a6b;color:#fff3c4;border-radius:12px;padding:12px 14px;margin:10px 0}
+.lesson b{color:var(--gold)}
+</style>
+<div id="dlg" hidden><b id="dlgN"></b><p id="dlgT"></p><span class="nx">toque ▶</span></div>
+<div id="ov" hidden><div class="sheet"><button class="x" id="ovx" aria-label="Fechar">×</button><div id="ovc"></div></div></div>
+
+<script>
+{
+/* ============ utilidades ============ */
+const $=s=>document.querySelector(s);
+const TILE=16;
+const ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const mod=(a,m)=>((a%m)+m)%m;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const caesar=(t,k)=>t.replace(/[A-Z]/g,c=>ABC[mod(c.charCodeAt(0)-65+k,26)]);
+function vig(t,key,dir){let i=0;return t.replace(/[A-Z]/g,c=>{const k=key.charCodeAt(i++%key.length)-65;return ABC[mod(c.charCodeAt(0)-65+dir*k,26)]})}
+const gcd=(a,b)=>{while(b)[a,b]=[b,a%b];return a};
+function modpow(b,e,m){let r=1n,B=BigInt(b)%BigInt(m),E=BigInt(e);const M=BigInt(m);while(E>0n){if(E&1n)r=r*B%M;B=B*B%M;E>>=1n}return Number(r)}
+const bin8=n=>n.toString(2).padStart(8,'0');
+const chr=v=>v>=32&&v<127?"'"+esc(String.fromCharCode(v))+"'":'·';
+const code=ch=>ch===' '?27:ch.charCodeAt(0)-64;
+const uncode=m=>m===27?' ':(m>=1&&m<=26?ABC[m-1]:'?');
+const isPrime=n=>{if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true};
+function factorStr(n){for(let i=2;i*i<=n;i++)if(n%i===0)return `${n} = ${i} × ${n/i}`;return ''}
+function euclid(e,phi){let r0=phi,r1=e,t0=0,t1=1;const rows=[];while(r1!==0){const q=Math.floor(r0/r1),r=r0-q*r1;rows.push(`${String(r0).padStart(5)} = ${String(q).padStart(3)} × ${String(r1).padStart(4)} + ${String(r).padStart(4)}    t = ${t0-q*t1}`);[r0,r1]=[r1,r];[t0,t1]=[t1,t0-q*t1]}return{rows,t:t0,d:mod(t0,phi),g:r0}}
+const hash=(x,y)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+
+/* ============ som ============ */
+let AC=null;
+function sfx(f,d=.08,type='square',v=.05,slide=0){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),AC.currentTime+d);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const SND={swing:()=>sfx(320,.07,'triangle',.04,-200),hit:()=>sfx(140,.09,'square',.05,-60),hurt:()=>sfx(90,.2,'sawtooth',.06,-40),pick:()=>{sfx(660,.08,'square',.04);setTimeout(()=>sfx(990,.1,'square',.04),70)},click:()=>sfx(520,.04,'triangle',.04),solve:()=>{[523,659,784,1046].forEach((f,i)=>setTimeout(()=>sfx(f,.14,'square',.045),i*90))},deny:()=>sfx(110,.15,'square',.05)};
+
+/* ============ estado ============ */
+const SAVE='criptoria-save-v1';
+const fresh=()=>({stage:0,selo:[false,false,false],f1:false,f2:false,w1:0,w2:0,vig:false,runes:[],x1:false,x2:false,plates:0,tablet:false,ores:[],keys:null,oracle:false,bossDead:false,scroll:false,scrollRead:false,sword:false,dragonDead:false,char:null,lvl:1,xp:0,pts:0,st:{str:0,vit:0,agi:0},beaten:{},nameRev:false,taken:{},codex:{},maxHp:6,hp:6,map:'hub',tx:14,ty:17});
+let S=fresh();
+const SV=(()=>{try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.map)return Object.assign(fresh(),s)}catch(e){}return null})();
+let booted=false;
+function save(){if(!booted)return;try{S.tx=Math.round((P.x+5)/16-.5);S.ty=Math.round((P.y+4)/16-.5);localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.map)return Object.assign(fresh(),s)}catch(e){}return null}
+
+/* ============ conteúdo criptográfico ============ */
+const F1={plain:'ABRA A PORTA',k:3};F1.c=caesar(F1.plain,F1.k);
+const F2={plain:'O SELO ESTA COM O BRUXO',k:10};F2.c=caesar(F2.plain,F2.k);
+const VG={plain:'O SANTUARIO SE ABRE',key:'SOL'};VG.c=vig(VG.plain,VG.key,1);
+const XK1=0x5A, XP1=0x53, XC1=XP1^XK1;            // tranca 1: chave na tábua → sai 'S'
+const XK2=0x36, XP2=0x4F, XC2=XP2^XK2;            // tranca 2: texto conhecido 'O'
+const ARQ={n:3233,e:17,p:53,q:61,phi:3120,d:2753,msg:'FORJE A LAMINA PRIMORDIAL'};
+ARQ.c=[...ARQ.msg].map(ch=>modpow(code(ch),ARQ.e,ARQ.n));
+const ROCKS=[15,11,21,51,13,27,17,91,19,33,23,57,29,35,49,39];
+
+/* ============ sprites ============ */
+const PAL={k:'#1a1423',s:'#f1c39b',m:'#c0605a',w:'#f4f1e8',W:'#b9b4a6',y:'#f2c14e',p:'#4a3b2a',o:'#2b1d14',g:'#62d26f',G:'#2f8f45',v:'#5b3f8c',r:'#ff4d4d',h:'#6b3e26',b:'#3b6fd1',B:'#2a4f9e',c:'#8b4fc9',C:'#5d2f8f'};
+function spr(rows,over){const pal={...PAL,...over};const c=document.createElement('canvas');c.width=rows[0].length;c.height=rows.length;const x=c.getContext('2d');rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch!=='.'&&pal[ch]){x.fillStyle=pal[ch];x.fillRect(i,j,1,1)}}));return c}
+const HEAD=["...kkkkkk...","..khhhhhhk..",".khhhhhhhhk.",".khsssssshk.",".kskssssksk.",".kssssssssk.","..kssmmssk..","...kkkkkk..."];
+const HERO=spr([...HEAD,"..kbbybbbk..",".ksbbybbbsk.",".ksbbbbbbsk.","..kyyyyyyk..","..kBBkkBBk..","..kpp..ppk..","..koo..ook..","..kkk..kkk.."]);
+const HEROS=spr([...HEAD,"..kbbybbbk..",".ksbbybbbsk.",".ksbbbbbbsk.","..kyyyyyyk..","..kBBkkBBk..","..kpp..ppk..","..koo..ook..","..kkk..kkk.."],{b:'#c9343f',B:'#8f1f2c'});
+const NPCB=[...HEAD,"..kcccccck..",".ksccyyccsk.",".ksccccccsk.","..kcccccck..","..kcccccck..",".kCCCCCCCCk.",".kCCCCCCCCk.","..kkkkkkkk.."];
+const NPCS={
+ ada:spr(NPCB,{h:'#e8e4f0',c:'#7a4fc9',C:'#4b2a85'}),
+ bruno:spr(NPCB,{h:'#222',c:'#7a4a2a',C:'#4a2c18',y:'#999'}),
+ lia:spr(NPCB,{h:'#f2c14e',c:'#e07aa8',C:'#a8487a'}),
+ caio:spr(NPCB,{h:'#a8a8b8',c:'#b8283a',C:'#7a1a28',y:'#f2c14e'}),
+ blaise:spr(NPCB,{h:'#5a3a1a',c:'#e08a2a',C:'#a85a12'}),
+ vernam:spr(NPCB,{h:'#9aa0aa',c:'#2f8f6a',C:'#1d5a42',y:'#59d8e6'}),
+ rivest:spr(NPCB,{h:'#7a4a22',c:'#2a6fb8',C:'#1a447a'})
+};
+const SLIME=spr(["............","....kkkk....","..kkggggkk..",".kgggggwggk.",".kggkggkggk.","kgggggggggGk","kggggggggGGk","kGgggggggGGk",".kGGGGGGGGk.","..kkkkkkkk.."]);
+const KSLIME=spr(["............","....kkkk....","..kkggggkk..",".kgggggwggk.",".kggkggkggk.","kgggggggggGk","kggggggggGGk","kGgggggggGGk",".kGGGGGGGGk.","..kkkkkkkk.."],{g:'#5aa8e8',G:'#2a5f9e'});
+const BAT=spr(["k............k","kk...kkkk...kk","kvk.kvvvvk.kvk","kvvkvvrvrvkvvk","kvvvvvvvvvvvvk",".kvvkvvvvkvvk.","..kk.kvvk.kk..",".....k..k....."]);
+const SKEL=spr(["...kkkkkk...","..kwwwwwwk..",".kwwwwwwwwk.",".kwkkwwkkwk.",".kwkrwwkrwk.",".kwwwwwwwwk.","..kwkwkwkk..","...kkkkkk...","..kWkwwkWk..",".kwkwwwwkwk.",".kWkwkkwkWk.","..k.kwwk.k..","...kwkkwk...","...kwk.kwk..","...kwk.kwk..","..kkkk.kkkk."]);
+
+/* ============ mapas ============ */
+const THEMES={
+ out:{floor:'#4e8b3a',floor2:'#3f7a2f',path:'#c8a46a',path2:'#a98652',wall:'#2d4a25',wall2:'#1f3519',wallHi:'#3f6a33',liq:'#2f6fb0',liq2:'#6aa7e8'},
+ temple:{floor:'#d9c290',floor2:'#c4aa74',path:'#8e2a35',path2:'#d9b34a',wall:'#7d5a32',wall2:'#5e4224',wallHi:'#a8834e',liq:'#2f6fb0',liq2:'#6aa7e8'},
+ crypt:{floor:'#2c3048',floor2:'#23263c',path:'#353a57',path2:'#454b6e',wall:'#141726',wall2:'#0c0e1a',wallHi:'#2e3d63',liq:'#1d3a5a',liq2:'#3a6a9a'},
+ tower:{floor:'#5b3b36',floor2:'#4c312d',path:'#7c2b2b',path2:'#d9b34a',wall:'#2b1a1d',wall2:'#1d1113',wallHi:'#55343a',liq:'#2f6fb0',liq2:'#6aa7e8'},
+ arena:{floor:'#2a1d40',floor2:'#231836',path:'#3a2858',path2:'#5a3f8a',wall:'#120c1f',wall2:'#0b0714',wallHi:'#3a2a5e',liq:'#2f6fb0',liq2:'#6aa7e8'},
+ lair:{floor:'#3b2f2a',floor2:'#322722',path:'#463830',path2:'#58463a',wall:'#1b1310',wall2:'#120c0a',wallHi:'#3e2c25',liq:'#d9541e',liq2:'#ffb347'}
+};
+function mk(w,h,floor,wall){const g=[];for(let y=0;y<h;y++){g.push([]);for(let x=0;x<w;x++)g[y].push(x===0||y===0||x===w-1||y===h-1?wall:floor)}
+ const o={g,w,h,r(x,y,ww,hh,ch){for(let j=y;j<y+hh;j++)for(let i=x;i<x+ww;i++)if(g[j]&&i>=0&&i<w)g[j][i]=ch;return o},p(l,ch){for(const[x,y]of l)g[y][x]=ch;return o}};return o}
+function house(m,x,y,w){m.r(x,y,w,1,'R').r(x,y+1,w,2,'H');m.g[y+2][x+(w>>1)]='d'}
+
+const MAPS={
+ hub:{name:'Vila de Cifrália',sub:'onde os segredos do reino eram guardados',theme:'out',build(){const m=mk(34,24,'.','T');
+  m.r(16,0,2,12,',').r(0,11,34,2,',').r(16,13,2,11,',').r(30,0,2,11,',');
+  m.p([[16,0],[17,0]],'2').p([[16,1],[17,1]],'n').p([[0,11],[0,12]],'1').p([[1,11],[1,12]],'w').p([[33,11],[33,12]],'3').p([[32,11],[32,12]],'e').p([[16,23],[17,23]],'4').p([[16,22],[17,22]],'s').p([[30,0],[31,0]],'5').p([[30,1],[31,1]],'c');
+  house(m,4,3,4);house(m,23,4,4);house(m,5,16,4);m.r(26,17,4,3,'~');
+  m.p([[2,2],[10,1],[11,1],[11,2],[27,2],[3,20],[12,21],[25,21],[29,14],[9,14],[2,9],[22,20],[13,4]],'T');
+  m.p([[4,9],[8,20],[20,3],[26,14],[13,6],[21,19],[3,14],[24,9],[7,13]],'f');
+  m.p([[14,9]],'S').p([[13,15]],'a').p([[22,9]],'b').p([[21,9]],'K').p([[9,8]],'v').p([[20,15]],'F');return m},
+  exits:{'1':['forest',33,10],'2':['temple',14,25],'3':['crypt',2,14],'4':['tower',14,19],'5':['lair',14,18]},
+  signs:['Placa: Vila de Cifrália. OESTE: Floresta de César. NORTE: Templo de Vigenère. LESTE: Cripta do XOR. SUL: Torre RSA.']},
+ forest:{name:'Floresta de César',sub:'cifras de deslocamento',theme:'out',build(){const m=mk(36,22,'.','T');
+  m.r(11,1,1,20,'T').r(23,1,1,20,'T');m.r(1,10,10,2,',').r(12,10,11,2,',').r(24,10,12,2,',');
+  m.p([[11,10],[11,11]],'Q').p([[23,10],[23,11]],'G').p([[35,10],[35,11]],'9').p([[25,8]],'W').p([[28,7]],'C').p([[14,7]],'V').p([[16,13]],'S');
+  m.p([[14,4],[19,16],[18,6],[31,16],[28,3],[6,16],[4,6],[8,14]],'m').p([[5,10]],'B').p([[8,4]],'Y').p([[3,3]],'x');
+  m.p([[26,3],[27,3],[30,5],[32,14],[33,15],[26,17],[29,19],[14,16],[15,16],[19,3],[20,3],[20,4],[17,18],[3,14],[7,6],[8,18],[2,18],[8,3],[33,4],[20,13]],'T');
+  m.p([[25,14],[30,9],[17,14],[13,3],[5,7],[2,12],[28,13],[9,8]],'f');return m},
+  exits:{'9':['hub',3,11]},signs:['Placa riscada: "Nem o próprio César lembra a chave deste portão. Só resta testar uma por uma..."']},
+ temple:{name:'Templo de Vigenère',sub:'cifras polialfabéticas',theme:'temple',build(){const m=mk(30,28,'.','#');
+  m.r(1,8,28,1,'#').p([[14,8],[15,8]],'D').p([[14,2]],'x').p([[14,4]],'B').p([[3,4]],'Y').p([[7,3],[22,3],[7,6],[22,6]],'P');
+  m.r(14,9,2,18,',').p([[14,27],[15,27]],'9');
+  m.r(9,9,1,18,'#').r(20,9,1,18,'#').p([[9,19],[9,20],[20,19],[20,20]],'.');
+  m.p([[12,22]],'M').p([[17,11]],'A').p([[11,12],[18,16],[11,17],[2,9],[27,9],[2,25],[27,25]],'P');
+  m.p([[3,11],[26,11],[17,21],[6,22],[23,22]],'r').p([[4,16],[25,16],[6,13],[23,13],[12,10]],'b');return m},
+  exits:{'9':['hub',16,3]},runes:['K','S','T','O','L']},
+ crypt:{name:'Cripta do XOR',sub:'bits, ASCII e chaves simétricas',theme:'crypt',dark:true,build(){const m=mk(32,26,'.','#');
+  m.p([[0,14],[0,15]],'9').r(1,10,30,1,'#').p([[15,10],[16,10]],'D').p([[15,2]],'x').p([[15,5]],'B').p([[3,5]],'Y').p([[8,3],[23,3],[8,7],[23,7]],'P');
+  for(let i=0;i<8;i++)m.g[17][12+i]='p';
+  m.r(22,18,1,7,'#').r(22,18,9,1,'#').p([[22,21]],'.').p([[28,22]],'S').p([[25,21],[28,20]],'z');
+  m.p([[4,12]],'N').p([[10,13],[21,13],[10,21],[18,22]],'P').p([[6,20],[26,13]],'b');return m},
+  exits:{'9':['hub',30,11]},signs:['Tábua de pedra: "Chave da 1ª tranca: 01011010"']},
+ tower:{name:'Torre RSA',sub:'criptografia de chave pública',theme:'tower',build(){const m=mk(30,22,'.','#');
+  m.p([[14,21],[15,21]],'9').r(1,1,28,3,'#').p([[14,2],[15,2]],'U').p([[14,3],[15,3]],'G').r(14,4,2,17,',');
+  m.r(10,5,1,15,'#').p([[10,11],[10,12]],'.');
+  let i=0;for(const y of[6,9,12,15])for(const x of[2,4,6,8])m.g[y][x]='o';
+  m.p([[12,17]],'L').p([[20,15]],'A').p([[5,18]],'S').p([[22,8],[25,12],[5,4]],'b').p([[18,6],[24,6],[18,19],[26,19]],'P');return m},
+  exits:{'9':['hub',16,20],'U':['arena',12,16]},signs:['Placa: "Mina dos Primos. Um número PRIMO só é divisível por 1 e por ele mesmo."']},
+ arena:{name:'Topo da Torre',sub:'onde mora a Grande Arquivista',theme:'arena',dark:true,build(){const m=mk(26,20,'.','#');
+  m.p([[12,19],[13,19]],'9').p([[12,18],[13,18]],'g').p([[12,6]],'B').p([[3,10]],'Y').p([[6,5],[19,5],[6,14],[19,14]],'P');return m},
+  exits:{'9':['tower',14,5]}},
+ lair:{name:'Covil de Brutus',sub:'o dragão da força bruta',theme:'lair',dark:true,build(){const m=mk(30,22,'.','#');
+  m.p([[14,21],[15,21]],'9').p([[14,20],[15,20]],'g').p([[14,6]],'B').r(3,3,3,2,'~').r(24,4,3,3,'~').r(4,15,3,2,'~').r(23,16,3,2,'~').p([[8,9],[21,9],[10,14],[19,14]],'#');return m},
+  exits:{'9':['hub',30,3]}}
+};
+const SOLID=new Set(['#','T','H','R','d','P','~']);
+
+/* ============ tiles ============ */
+function circ(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function drawTile(c,ch,x,y,T,g){const X=x*16,Y=y*16,r=hash(x,y);
+ const base=()=>{c.fillStyle=T.floor;c.fillRect(X,Y,16,16);c.fillStyle=T.floor2;for(let i=0;i<3;i++){const a=hash(x*7+i,y*3);c.fillRect(X+(a*14|0),Y+(hash(y*5+i,x)*14|0),2,1)}};
+ const below=g[y+1]&&g[y+1][x];
+ switch(ch){
+ case ',':c.fillStyle=T.path;c.fillRect(X,Y,16,16);c.fillStyle=T.path2;c.fillRect(X+(r*12|0),Y+(hash(y,x)*12|0),2,2);c.fillRect(X+((r*97)%12|0),Y+((r*53)%13|0),1,1);break;
+ case 'f':base();[['#ffd166',3,4],['#ef476f',10,9],['#fff',6,12]].forEach(([col,a,b])=>{c.fillStyle=col;c.fillRect(X+a,Y+b,2,2)});break;
+ case 'T':base();c.fillStyle='#00000030';c.beginPath();c.ellipse(X+8,Y+14,6,2,0,0,7);c.fill();c.fillStyle='#4a2f1d';c.fillRect(X+6,Y+9,4,6);circ(c,X+8,Y+7,7.5,'#173f22');circ(c,X+7.5,Y+6.5,6,'#2a6b36');circ(c,X+6,Y+5,3,'#3f8c45');c.fillStyle='#6ab45a';c.fillRect(X+5,Y+3,2,1);break;
+ case '#':c.fillStyle=T.wall;c.fillRect(X,Y,16,16);c.fillStyle=T.wall2;for(let j=0;j<4;j++){c.fillRect(X,Y+j*4+3,16,1);c.fillRect(X+((j%2)?4:11),Y+j*4,1,3)}if(below&&!SOLID.has(below)){c.fillStyle=T.wallHi;c.fillRect(X,Y+12,16,4);c.fillStyle='#0004';c.fillRect(X,Y+15,16,1)}break;
+ case '~':c.fillStyle=T.liq;c.fillRect(X,Y,16,16);c.fillStyle=T.liq2;c.fillRect(X+(r*8|0)+2,Y+4,5,1);c.fillRect(X+(hash(y,x)*8|0)+1,Y+10,4,1);break;
+ case 'H':c.fillStyle='#d6c29a';c.fillRect(X,Y,16,16);c.fillStyle='#b89f72';c.fillRect(X,Y+5,16,1);c.fillRect(X,Y+11,16,1);c.fillRect(X+(r>.5?3:9),Y,1,16);break;
+ case 'R':c.fillStyle='#a8443a';c.fillRect(X,Y,16,16);c.fillStyle='#7f2f29';for(let j=0;j<4;j++)c.fillRect(X,Y+j*4+3,16,1);c.fillStyle='#c9604f';c.fillRect(X,Y,16,1);break;
+ case 'd':c.fillStyle='#d6c29a';c.fillRect(X,Y,16,16);c.fillStyle='#5b3a22';c.fillRect(X+3,Y+2,10,14);c.fillStyle='#f2c14e';c.fillRect(X+10,Y+9,2,2);break;
+ case 'P':base();c.fillStyle='#0004';c.fillRect(X+3,Y+13,11,3);c.fillStyle='#cfc6b0';c.fillRect(X+3,Y+2,10,12);c.fillStyle='#a39a84';c.fillRect(X+10,Y+2,3,12);c.fillStyle='#ece4d0';c.fillRect(X+2,Y,12,3);c.fillRect(X+2,Y+12,12,2);break;
+ case 'U':c.fillStyle=T.wall2;c.fillRect(X,Y,16,16);for(let j=0;j<4;j++){c.fillStyle=j%2?T.path:T.path2;c.fillRect(X+1,Y+j*4,14,3)}break;
+ default:base();}
+}
+function prerender(M){const c=document.createElement('canvas');c.width=M.w*16;c.height=M.h*16;const x=c.getContext('2d');const T=THEMES[M.theme];
+ for(let j=0;j<M.h;j++)for(let i=0;i<M.w;i++)drawTile(x,M.g[j][i],i,j,T,M.g);
+ if(M.theme==='arena'){x.strokeStyle='#6a4fb0';x.lineWidth=1;const cx=M.w*8,cy=M.h*8-8;[70,58].forEach(r=>{x.beginPath();x.arc(cx,cy,r,0,7);x.stroke()});x.fillStyle='#8f74d6';x.font='8px VT323,monospace';x.textAlign='center';for(let i=0;i<26;i++){const a=i/26*Math.PI*2;x.fillText(ABC[i],cx+Math.cos(a)*64,cy+Math.sin(a)*64+3)}}
+ return c}
+
+/* ============ câmera / tela ============ */
+const cv=$('#cv'),ctx=cv.getContext('2d');
+let ZOOM=2,DPR=1,VW=0,VH=0;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);const W=innerWidth,H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);const mn=Math.min(W,H);ZOOM=Math.max(1.6,mn/(TILE*(mn>=600?14:11.5)));VW=W/ZOOM;VH=H/ZOOM}
+addEventListener('resize',resize);resize();
+
+/* ============ entrada ============ */
+const K={up:0,down:0,left:0,right:0};const PR={atk:false,act:false};const joy={x:0,y:0};
+const KM={ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right'};
+addEventListener('keydown',e=>{
+ if(OV.cur){if(e.key==='Escape'&&OV.cur.closable!==false)closeOv();return}
+ if(DLG.open){if(['Enter',' ','e','E','j','J'].includes(e.key)&&!e.repeat){e.preventDefault();advance()}return}
+ if(KM[e.key]){K[KM[e.key]]=1;e.preventDefault()}
+ if(e.repeat)return;
+ if([' ','j','J','k','K'].includes(e.key)){PR.atk=true;e.preventDefault()}
+ if(['e','E','Enter'].includes(e.key)){PR.act=true;e.preventDefault()}
+ if(e.key==='g'||e.key==='G')openCodex();
+ if(e.key==='p'||e.key==='P')openStats();
+});
+addEventListener('keyup',e=>{if(KM[e.key])K[KM[e.key]]=0});
+addEventListener('blur',()=>{K.up=K.down=K.left=K.right=0});
+const joyEl=$('#joy'),joyK=joyEl.querySelector('i');let joyId=null;
+function joyMove(e){const r=joyEl.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const L=Math.hypot(dx,dy),max=48;if(L>max){dx*=max/L;dy*=max/L}joyK.style.transform=`translate(${dx}px,${dy}px)`;joy.x=dx/max;joy.y=dy/max}
+joyEl.addEventListener('pointerdown',e=>{joyId=e.pointerId;joyEl.setPointerCapture(e.pointerId);joyMove(e)});
+joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
+const joyEnd=e=>{if(e.pointerId!==joyId)return;joyId=null;joy.x=joy.y=0;joyK.style.transform=''};
+joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
+$('#tA').addEventListener('pointerdown',e=>{e.preventDefault();if(DLG.open)advance();else PR.atk=true});
+$('#tB').addEventListener('pointerdown',e=>{e.preventDefault();if(DLG.open)advance();else PR.act=true});
+addEventListener('touchstart',()=>document.body.classList.add('touch'),{once:true,passive:true});
+if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
+
+/* ============ diálogo ============ */
+const DLG={open:false,q:[],done:null};
+function say(lines,done){DLG.q=lines.slice();DLG.done=done||null;DLG.open=true;$('#dlg').hidden=false;showLine()}
+function showLine(){const l=DLG.q[0];$('#dlgN').textContent=l[0];$('#dlgT').innerHTML=l[1];SND.click()}
+function advance(){DLG.q.shift();if(DLG.q.length)return showLine();DLG.open=false;$('#dlg').hidden=true;const d=DLG.done;DLG.done=null;if(d)d()}
+$('#dlg').addEventListener('click',advance);
+
+/* ============ overlays ============ */
+const OV={cur:null};
+function openOv(o){OV.cur=o;$('#ov').hidden=false;$('#ovx').hidden=o.closable===false;drawOv();$('.sheet').scrollTop=0}
+function drawOv(){if(OV.cur)$('#ovc').innerHTML=OV.cur.render()}
+function closeOv(){const o=OV.cur;OV.cur=null;$('#ov').hidden=true;if(o&&o.onClose)o.onClose()}
+$('#ov').addEventListener('click',e=>{if(!OV.cur)return;const b=e.target.closest('button');if(!b)return;if(b.id==='ovx'){closeOv();return}if(OV.cur.click){SND.click();OV.cur.click(b.dataset,b)}});
+
+/* ============ toasts / HUD ============ */
+let toastT=null;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),1900)}
+function zoneTitle(M){$('#zoneN').textContent=M.name;$('#zoneS').textContent=M.sub;const z=$('#zone');z.classList.add('on');setTimeout(()=>z.classList.remove('on'),2200)}
+const HEART='M8 13.2 1.6 6.9A3.7 3.7 0 0 1 8 3a3.7 3.7 0 0 1 6.4 3.9Z';
+let hudKey='';
+function hud(){const k=[S.lvl,S.xp,S.pts,S.hp,S.maxHp,S.selo.join(),objective(),S.scroll&&!S.scrollRead,!!S.keys].join('|');if(k===hudKey)return;hudKey=k;
+ let h='';for(let i=0;i<S.maxHp/2;i++){const v=S.hp-i*2;h+=`<svg viewBox="0 0 16 14"><path d="${HEART}" fill="${v>=2?'#e8414b':v===1?'url(#hh)':'#3a2b45'}" stroke="#1a0d14" stroke-width="1"/></svg>`}$('#hearts').innerHTML=h;
+ $('#selos').innerHTML=[['C','César'],['V','Vigenère'],['⊕','XOR']].map(([l,n],i)=>`<span class="selo ${S.selo[i]?'on':''}" title="Selo de ${n}">${l}</span>`).join('');
+ $('#obj').innerHTML='<b>Objetivo</b>'+objective();
+ $('#lvl').innerHTML=`<b>${esc(CH().name)} · Nv ${S.lvl}</b><span class="xpb"><i style="width:${S.xp/need(S.lvl)*100}%"></i></span>`;$('#bStats').textContent=S.pts?'Atributos +'+S.pts:'Atributos';$('#bStats').classList.toggle('glow',S.pts>0);
+ $('#bScroll').hidden=!(S.scroll&&!S.scrollRead);$('#bScroll').classList.toggle('glow',S.scroll&&!S.scrollRead);$('#bKeys').hidden=!S.keys}
+function objective(){
+ if(S.stage<1)return 'Fale com a Sábia Ada, no centro da vila.';
+ if(!S.selo[0])return !S.f1?'Floresta (oeste): bata na roda até ler o portão.':!S.f2?'Portão misterioso: gire a roda até a frase aparecer.':(S.beaten.isaac?'Abra o baú do Selo, no canto da floresta.':'Derrote o Bruxo Isaac e abra o baú do Selo.');
+ if(!S.selo[1])return S.vig?(S.beaten.girotto?'Abra o baú do santuário.':'Derrote o Secret Girotto no santuário.'):S.runes.length<3?'Templo (norte): junte as runas nas alas do templo.':'Coloque 3 runas no altar do templo.';
+ if(!S.selo[2])return !S.x1?'Cripta (leste): ache a tábua e pise nas placas.':!S.x2?'2ª tranca: acenda placas até o resultado ficar verde.':(S.beaten.luciana?'Abra o baú além da porta da cripta.':'Derrote a Luciana além da porta da cripta.');
+ if(!S.keys)return S.ores.length<2?'Torre (sul): quebre rochas e ache 2 minérios puros.':'Leve os minérios à forja e crie seu cadeado.';
+ if(!S.oracle)return 'Fale com Rivest e abra a mensagem dele.';
+ if(!S.bossDead)return 'Suba a escada e enfrente '+(S.nameRev?'Alessandra':ENC_NAME)+'.';
+ if(!S.scroll)return 'Pegue o pergaminho que Alessandra deixou cair.';
+ if(!S.scrollRead)return 'Abra o Pergaminho (botão no canto).';
+ if(!S.sword)return 'Leve o projeto ao Ferreiro Bruno, na vila.';
+ if(!S.dragonDead)return 'A caverna a nordeste da vila se abriu. Enfrente Brutus!';
+ return 'Reino salvo! Explore e releia o Grimório.'}
+
+/* ============ jogador ============ */
+const P={x:0,y:0,w:10,h:8,fx:0,fy:1,atk:0,cd:0,inv:0,kx:0,ky:0,walk:0,hit:null,exitLock:true};
+let cur=null,T=0,boss=null;
+const ov=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+function tileAt(px,py){if(!cur)return '#';const x=Math.floor(px/16),y=Math.floor(py/16);if(y<0||y>=cur.M.h||x<0||x>=cur.M.w)return '#';return cur.M.g[y][x]}
+function blocked(b,self){for(const[px,py]of[[b.x,b.y],[b.x+b.w-.01,b.y],[b.x,b.y+b.h-.01],[b.x+b.w-.01,b.y+b.h-.01]])if(SOLID.has(tileAt(px,py)))return true;
+ for(const o of cur.objs)if(o!==self&&o.solid&&o.solid()&&ov(b,o))return true;return false}
+function moveBox(e,dx,dy){const steps=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/6)||1;for(let i=0;i<steps;i++){e.x+=dx/steps;if(blocked(e,e))e.x-=dx/steps;e.y+=dy/steps;if(blocked(e,e))e.y-=dy/steps}}
+function hurtPlayer(d,sx,sy){if(P.inv>0||S.hp<=0)return;S.hp=Math.max(0,S.hp-d);P.inv=1;const a=Math.atan2(P.y-sy,P.x-sx);P.kx=Math.cos(a)*180;P.ky=Math.sin(a)*180;SND.hurt();shake=6;burst(P.x+5,P.y,'#ff6b81',8);if(S.hp<=0)die()}
+function die(){openOv({closable:false,render:()=>`<h2>Você caiu...</h2><p>Até os melhores criptógrafos erram uma chave de vez em quando. A Sábia Ada te leva de volta à fonte da vila.</p><button class="btn gold" data-go="1">Voltar à vila</button>`,click:d=>{if(d.go){closeOv();S.hp=S.maxHp;loadMap('hub',20,17)}}})}
+
+/* ============ efeitos ============ */
+let shake=0;
+function burst(x,y,col,n=6){for(let i=0;i<n;i++){const a=Math.random()*7,s=30+Math.random()*60;cur.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.4+Math.random()*.3,col})}}
+function ftext(x,y,t,col='#fff3c4'){cur.texts.push({x,y,t,col,life:1.4})}
+
+/* ============ inimigos ============ */
+const ETYPE={slime:{hp:4,xp:4,spd:34,w:10,h:8,img:SLIME,dx:-1,dy:-2},bat:{hp:3,xp:3,spd:52,w:10,h:6,img:BAT,dx:-2,dy:-2,fly:1},skel:{hp:8,xp:7,spd:38,w:10,h:8,img:SKEL,dx:-1,dy:-8}};
+class Enemy{constructor(type,x,y){Object.assign(this,{type,x,y,...ETYPE[type]});this.max=this.hp;this.t=Math.random()*3;this.kx=0;this.ky=0;this.flash=0;this.wx=0;this.wy=0;this.hop=0}
+ update(dt){this.t+=dt;this.flash-=dt;const cx=P.x-this.x,cy=P.y-this.y,d=Math.hypot(cx,cy)||1;let vx=0,vy=0;
+  if(d<120){if(this.type==='slime'){this.hop-=dt;if(this.hop<0)this.hop=.9;if(this.hop>.45){vx=cx/d*this.spd*2;vy=cy/d*this.spd*2}}
+   else if(this.type==='bat'){vx=cx/d*this.spd+Math.cos(this.t*5)*30;vy=cy/d*this.spd+Math.sin(this.t*6)*30}else{vx=cx/d*this.spd;vy=cy/d*this.spd}}
+  else{if(Math.random()<dt*.7){const a=Math.random()*7;this.wx=Math.cos(a)*14;this.wy=Math.sin(a)*14}vx=this.wx;vy=this.wy}
+  moveBox(this,(vx+this.kx)*dt,(vy+this.ky)*dt);this.kx*=.86;this.ky*=.86;
+  if(ov(this,P))hurtPlayer(1,this.x+this.w/2,this.y+this.h/2)}
+ hurt(dmg,ax,ay){this.hp-=dmg;this.flash=.15;const a=Math.atan2(this.y-ay,this.x-ax);this.kx=Math.cos(a)*200;this.ky=Math.sin(a)*200;SND.hit();burst(this.x+this.w/2,this.y+this.h/2,'#fff',5);ftext(this.x+this.w/2,this.y-6,'-'+dmg,'#ffd166');
+  if(this.hp<=0){this.dead=true;burst(this.x+this.w/2,this.y+this.h/2,this.type==='slime'?'#62d26f':'#ddd',12);gainXP(this.xp);if(Math.random()<.3)cur.objs.push(pickup('heart',this.x,this.y))}}
+ draw(c){if(this.flash>0&&(T*30|0)%2)c.globalAlpha=.4;const bob=this.type==='bat'?Math.sin(this.t*12)*2:this.type==='skel'?Math.abs(Math.sin(this.t*8)):0;
+  c.fillStyle='#0004';c.beginPath();c.ellipse(this.x+this.w/2,this.y+this.h,this.w/2+1,2.5,0,0,7);c.fill();
+  const flip=P.x<this.x;c.save();c.translate(this.x+this.dx+(flip?this.img.width:0),this.y+this.dy-bob+(this.fly?-6:0));if(flip)c.scale(-1,1);c.drawImage(this.img,0,0);c.restore();c.globalAlpha=1}}
+
+/* ============ personagens e atributos ============ */
+const CHARS={
+ theo:{name:'Theo',desc:'Comunicador nato e puxa-saco de professor.',perk:'Puxa-saco: elogia a aula antes de cada luta, e o chefe começa com 10% menos vida.',pal:{b:'#3b6fd1',B:'#2a4f9e',h:'#3a2414'}},
+ isac:{name:'Isac',desc:'Pupunha Man.',perk:'Energia de pupunha: recupera vida sozinho com o tempo.',pal:{b:'#e3602b',B:'#a8401a',y:'#5fae3a',h:'#2a1a10'}},
+ manoel:{name:'Manoel',desc:'Um bandido brabo.',perk:'Golpe sujo: +1 de dano em todo ataque.',pal:{b:'#2b2b36',B:'#18181f',y:'#c8324a',h:'#c8324a'},mask:1},
+ raphael:{name:'Raphael',desc:'Um cara vermelho.',perk:'Turbo vermelho: anda 15% mais rápido.',pal:{b:'#d12a2a',B:'#8f1414',h:'#b81c1c',s:'#f2a08a',p:'#7a1a1a'}}};
+const BODY=["..kbbybbbk..",".ksbbybbbsk.",".ksbbbbbbsk.","..kyyyyyyk..","..kBBkkBBk..","..kpp..ppk..","..koo..ook..","..kkk..kkk.."];
+const HEROES={};for(const id in CHARS){const h=HEAD.slice();if(CHARS[id].mask)h[4]=".kKwKKKKwKk.";HEROES[id]=spr([...h,...BODY],{K:'#15151c',...CHARS[id].pal})}
+const PORT={};function portrait(id){if(PORT[id])return PORT[id];const s=HEROES[id],c=document.createElement('canvas');c.width=s.width*5;c.height=s.height*5;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(s,0,0,c.width,c.height);return PORT[id]=c.toDataURL()}
+const CH=()=>CHARS[S.char]||CHARS.theo;
+const need=l=>8+6*(l-1);
+const dmg=()=>(2+S.st.str+(S.char==='manoel'?1:0))*(S.sword?2:1);
+const speed=()=>76*(1+.05*S.st.agi)*(S.char==='raphael'?1.15:1);
+const atkCd=()=>Math.max(.16,.32-.02*S.st.agi);
+function gainXP(n){if(!n)return;S.xp+=n;ftext(P.x+5,P.y-16,'+'+n+' XP','#9ff6ff');while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;S.pts+=2;S.hp=S.maxHp;SND.solve();toast('Nível '+S.lvl+'! +2 pontos de atributo')}hudKey='';save()}
+function openStats(){const c=CH();openOv({render:()=>`<div class="stats"><div class="who"><img src="${portrait(S.char||'theo')}" alt=""><div><h2>${c.name}</h2><p><b>${c.desc}</b></p><p style="font-size:14px">${c.perk}</p></div></div>
+ <p>Nível <b>${S.lvl}</b> · experiência ${S.xp} de ${need(S.lvl)}</p><div class="xpb"><i style="width:${S.xp/need(S.lvl)*100}%"></i></div>
+ <p class="${S.pts?'good':''}">${S.pts?`Você tem <b>${S.pts}</b> ${S.pts>1?'pontos':'ponto'} para distribuir!`:'Derrote monstros para ganhar experiência e subir de nível.'}</p>
+ ${[['str','Força','Dano de cada golpe',dmg()],['vit','Vida','Vida máxima (corações)',S.maxHp/2],['agi','Agilidade','Velocidade e golpes mais rápidos',Math.round(speed())]].map(([k,n,d,v])=>`<div class="srow"><div><b>${n}</b> <span>${S.st[k]} pts</span><small>${d}: <b>${v}</b></small></div><button class="btn gold" data-st="${k}" ${S.pts?'':'disabled'} aria-label="Adicionar ponto em ${n}">+</button></div>`).join('')}</div>`,
+ click:d=>{if(d.st&&S.pts>0){S.pts--;S.st[d.st]++;if(d.st==='vit'){S.maxHp+=2;S.hp+=2}hudKey='';save();drawOv()}}})}
+function openChars(after){openOv({closable:false,render:()=>`<h2>Escolha seu herói</h2><p>Cada um tem um talento especial.</p><div class="chars">${Object.entries(CHARS).map(([id,c])=>`<button class="char" data-ch="${id}"><img src="${portrait(id)}" alt=""><span><b>${c.name}</b><em>${c.desc}</em><small>${c.perk}</small></span></button>`).join('')}</div>`,click:d=>{if(d.ch){closeOv();after(d.ch)}}})}
+
+/* ============ chefes ============ */
+const BOSSES={
+ isaac:{name:'Bruxo Isaac',hp:40,shields:[0],th:[.5],look:'wizard',minion:'slime',xp:40,room:[1,1,10,20],atk:{ring:3.2},ringN:8,shot:'orb',col:'#7dffa1'},
+ girotto:{name:'Secret Girotto',hp:60,shields:[1],th:[.5],look:'agent',minion:'bat',xp:60,room:[1,1,28,7],atk:{aim:2.2,dash:5},shot:'card',col:'#ffe9a3'},
+ luciana:{name:'Luciana',hp:80,shields:[2],th:[.5],look:'eng',minion:'skel',xp:80,room:[1,1,30,9],atk:{ring:4.5,cross:2.4},ringN:10,shot:'bolt',col:'#ffe066'},
+ alessandra:{name:'Alessandra',enc:true,hp:110,shields:[0,1,2],th:[.75,.5,.25],look:'hood',minion:'bat',xp:100,room:[1,1,24,17],atk:{ring:2.8,aim:3.6},ringN:10,shot:'glyph',col:'#c9a8ff',dmg:2}};
+const BID={forest:'isaac',temple:'girotto',crypt:'luciana',arena:'alessandra'};
+const ENC_NAME=caesar('ALESSANDRA',3);
+const bossSpeaker=id=>id==='alessandra'&&!S.nameRev?'???':BOSSES[id].name;
+function charLines(id){const b=bossSpeaker(id),me=CH().name;
+ if(S.char==='theo')return{isaac:[[me,'Professor Isaac! Que aula incrível a de ontem, hein?'],[b,'Puxa-saco detectado... Tá bom, começo com um pouco menos de vida. Só um pouco!']],girotto:[[me,'Girotto, esse jogo inteiro foi inspirado no senhor!'],[b,'Shhh... Elogio não decifra nada. Mas vá lá, tirei um pouco da minha vida.']],luciana:[[me,'Professora, ninguém explica Ponte H como a senhora!'],[b,'PONTE H! ...Tá, fiquei lisonjeada. Vou pegar um pouco mais leve.']],alessandra:[[me,'Que honra enfrentar a senhora, professora!'],[b,'Bajulação não abre cadeado... mas tudo bem, ganhou uma vantagem.']]}[id];
+ if(S.char==='isac')return[[b,'Pupunha Man?! Achei que você era só uma lenda do CESUPA.'],[me,'A pupunha me dá forças!']];
+ if(S.char==='manoel')return id==='alessandra'?[[b,'Ora, ora... se não é o <em>Murilo fofinho</em>!'],[me,'Professora, meu nome é Manoel!'],[b,'Pra mim é Murilo fofinho e pronto. Vamos à prova!']]:[[b,'Hmm... um bandido brabo na minha aula. Vou ficar de olho em você.']];
+ return[[b,'Por que você é tão vermelho? Esqueceu o protetor solar em Belém?'],[me,'Vermelho é a cor da vitória!']]}
+const BL={
+ isaac:{intro:[['Bruxo Isaac','Hehehe! Bem-vindo à minha floresta, aprendiz.'],['Bruxo Isaac','O Selo de César é meu. Quer? Vai ter que me vencer... e girar a roda debaixo de pressão!']],end:[['Bruxo Isaac','Ora, ora... você aprendeu direitinho. O Selo de César é seu!']]},
+ girotto:{intro:[['Secret Girotto','Shhh... Agente secreto Girotto, a seu dispor.'],['Secret Girotto','Minhas mensagens só abrem com a palavra certa. Quero ver você resolver uma cor de cada vez comigo atacando!']],end:[['Secret Girotto','Missão cumprida, recruta. Pode levar o selo... e não conte a palavra-chave pra ninguém.']]},
+ luciana:{intro:[['Luciana','PONTE H!'],['Luciana','...Quer dizer, olá! Aqui embaixo tudo é luz acesa e apagada.'],['Luciana','Inverta meus bits se for capaz. PONTE H!']],end:[['Luciana','PONTE... H... Você inverteu tudo direitinho. O selo é seu!']]},
+ alessandra:{intro:[['???','Então você chegou ao topo da torre...'],['???',`Meu nome? Está escrito aí em cima: <em>${ENC_NAME}</em>. Descubra se for capaz.`],['???','Esta é a prova final: a roda, as runas e as luzes. Tudo junto!']],end:[['Alessandra','Muito bem... você decifrou tudo o que eu cobrei.'],['Alessandra','Mas o projeto da Lâmina Primordial está trancado com o meu cadeado. Quero ver abrir sem a minha chave secreta!'],['','Ela deixa cair um <em>Pergaminho Selado</em> e some numa nuvem de letras.']]}};
+function bossIntro(b){const tip=[['','Dica: quando o escudo brilhar, corra até o <em>altar</em> e desfaça o truque. Depois é só atacar!']];say([...BL[b.id].intro,...charLines(b.id),...tip])}
+class Boss{constructor(id,x,y){const c=BOSSES[id];Object.assign(this,{id,c,x,y,w:20,h:14,max:c.hp,hp:Math.round(c.hp*(S.char==='theo'?.9:1)),shield:-1,phase:0,t:0,flash:0,stun:0,boss:true,awake:false,tx:x,ty:y,cd:{ring:2,aim:2.5,cross:2,dash:4},dashT:0,dvx:0,dvy:0,said:0})}
+ get name(){return this.c.enc&&!S.nameRev?ENC_NAME:this.c.name}
+ bounds(){const r=this.c.room;return[r[0]*16,r[1]*16+12,(r[0]+r[2])*16-this.w,(r[1]+r[3])*16-this.h]}
+ update(dt){this.t+=dt;this.flash-=dt;this.stun-=dt;const px=P.x+5,py=P.y+4,cx=this.x+10,cy=this.y+7;
+  if(!this.awake){if(Math.hypot(px-cx,py-cy)<120){this.awake=true;bossIntro(this)}return}
+  const[x0,y0,x1,y1]=this.bounds();
+  if(this.dashT>0){this.dashT-=dt;this.x+=this.dvx*dt;this.y+=this.dvy*dt}
+  else{if(Math.hypot(this.tx-this.x,this.ty-this.y)<4||Math.random()<dt*.25){this.tx=P.x+(Math.random()-.5)*150;this.ty=P.y+(Math.random()-.5)*120-30}
+   const a=Math.atan2(this.ty-this.y,this.tx-this.x),sp=this.shield>=0?55:36;this.x+=Math.cos(a)*sp*dt;this.y+=Math.sin(a)*sp*dt}
+  this.x=clamp(this.x,x0,x1);this.y=clamp(this.y,y0,y1);
+  if(this.stun<=0){const rage=1-this.hp/this.max,A=this.c.atk,k=this.c.shot;
+   if(A.ring){this.cd.ring-=dt;if(this.cd.ring<0){this.cd.ring=A.ring-rage;const n=this.c.ringN||8;for(let i=0;i<n;i++){const b=this.t+i/n*Math.PI*2;shoot(cx,cy-4,Math.cos(b)*55,Math.sin(b)*55,k)}}}
+   if(A.aim){this.cd.aim-=dt;if(this.cd.aim<0){this.cd.aim=A.aim-rage*.9;const b=Math.atan2(py-cy,px-cx);for(const o of[-.25,0,.25])shoot(cx,cy-4,Math.cos(b+o)*85,Math.sin(b+o)*85,k)}}
+   if(A.cross){this.cd.cross-=dt;if(this.cd.cross<0){this.cd.cross=A.cross-rage*.8;const off=(this.t|0)%2?Math.PI/4:0;for(let i=0;i<4;i++){const b=off+i*Math.PI/2;for(const s of[60,95])shoot(cx,cy-4,Math.cos(b)*s,Math.sin(b)*s,k)}}}
+   if(A.dash){this.cd.dash-=dt;if(this.cd.dash<0){this.cd.dash=A.dash-rage*1.5;const b=Math.atan2(py-cy,px-cx);this.dashT=.55;this.dvx=Math.cos(b)*190;this.dvy=Math.sin(b)*190;ftext(cx,this.y-26,'Missão secreta!','#ffe9a3')}}}
+  if(ov(this,P)){if(this.id==='luciana'&&P.inv<=0)ftext(cx,this.y-30,'PONTE H!','#ffe066');hurtPlayer(this.c.dmg||1,cx,cy)}}
+ hurt(dmg){const cx=this.x+10;if(!this.awake)return;
+  if(this.id==='luciana')ftext(cx+(Math.random()-.5)*24,this.y-30-Math.random()*8,'PONTE H!','#ffe066');
+  if(this.shield>=0){ftext(cx,this.y-22,'ESCUDO! Use o altar','#8ff0ff');SND.deny();return}
+  this.hp-=dmg;this.flash=.15;SND.hit();burst(cx,this.y,this.c.col,6);ftext(cx,this.y-20,'-'+dmg,'#ffd166');
+  const th=this.c.th;if(this.phase<th.length&&this.hp>0&&this.hp<=th[this.phase]*this.max){this.shield=this.c.shields[this.phase];this.phase++;toast(['Escudo da Roda!','Escudo das Runas!','Escudo de Luzes!'][this.shield]+' Corra ao altar!');for(let i=0;i<2;i++)cur.ents.push(new Enemy(this.c.minion,clamp(this.x+(i?30:-20),20,cur.M.w*16-40),this.y+12))}
+  if(this.hp<=0)this.die()}
+ die(){this.dead=true;boss=null;burst(this.x+10,this.y,this.c.col,30);cur.proj.length=0;cur.ents.forEach(e=>e.dead=true);
+  if(this.id==='alessandra'){S.bossDead=true;S.nameRev=true;cur.objs.push(pickup('scroll',this.x+5,this.y+4))}else S.beaten[this.id]=true;
+  gainXP(this.c.xp);save();const end=(this.id==='alessandra'&&S.char==='manoel'?[['Alessandra','Nada mal, Murilo fofinho...']]:[]).concat(BL[this.id].end);setTimeout(()=>say(end),400)}
+ draw(c){const x=this.x+10,y=this.y+7,fl=Math.sin(this.t*3)*2;c.fillStyle='#0005';c.beginPath();c.ellipse(x,y+6,12,4,0,0,7);c.fill();if(this.flash>0)c.globalAlpha=.5;
+  const L=this.c.look;
+  if(L==='hood'){c.fillStyle='#2b1747';c.beginPath();c.moveTo(x-13,y+4+fl);c.lineTo(x,y-26+fl);c.lineTo(x+13,y+4+fl);c.closePath();c.fill();c.fillStyle='#4b2a7a';c.beginPath();c.moveTo(x-10,y+2+fl);c.lineTo(x,y-24+fl);c.lineTo(x+6,y+2+fl);c.closePath();c.fill();circ(c,x,y-22+fl,7,'#2b1747');circ(c,x,y-21+fl,5,'#0b0614');c.fillStyle='#ffde59';c.fillRect(x-3,y-22+fl,2,2);c.fillRect(x+1,y-22+fl,2,2);const bx=x+Math.cos(this.t*2)*16,by=y-10+Math.sin(this.t*2)*6+fl;c.fillStyle='#7a2e2e';c.fillRect(bx-4,by-3,8,6);c.fillStyle='#f3e6c4';c.fillRect(bx-3,by-2,6,4)}
+  if(L==='wizard'){c.fillStyle='#2a1d66';c.beginPath();c.moveTo(x-11,y+5+fl);c.lineTo(x-6,y-12+fl);c.lineTo(x+6,y-12+fl);c.lineTo(x+11,y+5+fl);c.closePath();c.fill();c.fillStyle='#3b2a8a';c.fillRect(x-5,y-12+fl,9,17);circ(c,x,y-16+fl,5,'#f1c39b');c.fillStyle='#f4f1e8';c.beginPath();c.moveTo(x-5,y-15+fl);c.lineTo(x,y-4+fl);c.lineTo(x+5,y-15+fl);c.fill();c.fillStyle='#1a1423';c.fillRect(x-3,y-18+fl,2,2);c.fillRect(x+1,y-18+fl,2,2);
+   c.fillStyle='#4b2fa8';c.fillRect(x-10,y-21+fl,20,3);c.beginPath();c.moveTo(x-7,y-20+fl);c.lineTo(x+3,y-38+fl);c.lineTo(x+7,y-20+fl);c.fill();c.fillStyle='#f2c14e';c.fillRect(x,y-29+fl,2,2);c.fillRect(x-3,y-24+fl,1,1);
+   c.strokeStyle='#7a4a22';c.lineWidth=1.5;c.beginPath();c.moveTo(x+12,y+6+fl);c.lineTo(x+12,y-20+fl);c.stroke();circ(c,x+12,y-22+fl,3.5,`rgba(125,255,161,${.7+.3*Math.sin(this.t*6)})`)}
+  if(L==='agent'){c.fillStyle='#a8875a';c.beginPath();c.moveTo(x-10,y+5);c.lineTo(x-7,y-12);c.lineTo(x+7,y-12);c.lineTo(x+10,y+5);c.closePath();c.fill();c.fillStyle='#7d6440';c.fillRect(x-8,y-3,16,2);c.fillStyle='#c8324a';c.fillRect(x-1,y-12,2,7);circ(c,x,y-17,5,'#f1c39b');c.fillStyle='#111';c.fillRect(x-5,y-19,10,3);c.fillStyle='#2a2a33';c.fillRect(x-9,y-22,18,2);c.fillRect(x-5,y-27,10,5);c.fillStyle='#c8324a';c.fillRect(x-5,y-23,10,1);
+   const cx2=x-12+Math.sin(this.t*3)*2;c.fillStyle='#fff';c.fillRect(cx2-3,y-8,6,8);c.fillStyle='#c8324a';c.fillRect(cx2-1,y-6,2,2)}
+  if(L==='eng'){c.fillStyle='#e8eef5';c.beginPath();c.moveTo(x-10,y+5);c.lineTo(x-7,y-12);c.lineTo(x+7,y-12);c.lineTo(x+10,y+5);c.closePath();c.fill();c.fillStyle='#b8c4d4';c.fillRect(x-1,y-12,2,17);c.fillStyle='#5a3a22';c.fillRect(x-7,y-22,14,14);circ(c,x,y-17,5,'#f1c39b');c.fillStyle='#5a3a22';c.fillRect(x-6,y-23,12,4);c.fillStyle='#59d8e6';c.fillRect(x-5,y-21,4,2);c.fillRect(x+1,y-21,4,2);c.fillStyle='#1a1423';c.fillRect(x-3,y-17,2,2);c.fillRect(x+1,y-17,2,2);
+   const hx=x+Math.cos(this.t*2.5)*17,hy=y-12+Math.sin(this.t*2.5)*7;c.fillStyle=`rgba(255,224,102,${.7+.3*Math.sin(this.t*9)})`;c.font='bold 9px "Pixelify Sans",sans-serif';c.textAlign='center';c.fillText('H',hx,hy);
+   c.strokeStyle='#ffe066';c.lineWidth=1;for(let i=0;i<2;i++){const a=this.t*7+i*3;c.beginPath();c.moveTo(x+Math.cos(a)*9,y-8+Math.sin(a)*9);c.lineTo(x+Math.cos(a)*13+2,y-8+Math.sin(a)*13);c.lineTo(x+Math.cos(a)*16,y-8+Math.sin(a)*16-2);c.stroke()}}
+  c.globalAlpha=1;
+  if(this.shield>=0){c.strokeStyle=`rgba(143,240,255,${.6+.3*Math.sin(this.t*6)})`;c.lineWidth=1.5;c.beginPath();c.arc(x,y-10,21,0,7);c.stroke();c.fillStyle='#8ff0ff';c.font='7px VT323,monospace';c.textAlign='center';for(let i=0;i<8;i++){const a=this.t*1.5+i/8*Math.PI*2;c.fillText(ABC[(i*7+(this.t*4|0))%26],x+Math.cos(a)*21,y-8+Math.sin(a)*21)}}
+  if(!this.awake){c.fillStyle='#fff3c4';c.font='bold 8px "Pixelify Sans",sans-serif';c.textAlign='center';c.fillText('z z',x+12,y-30+Math.sin(T*2)*2)}}}
+
+/* ============ chefe bônus: Brutus ============ */
+class Dragon{constructor(x,y){Object.assign(this,{x,y,w:34,h:24,hp:220,max:220,t:0,breath:2.5,charge:6,ring:5,cs:0,cvx:0,cvy:0,flash:0,boss:true,tries:0,talk:4,name:'Brutus, o Dragão da Força Bruta'})}
+ update(dt){this.t+=dt;this.flash-=dt;this.tries+=dt*1.3e9;const cx=P.x+5-(this.x+17),cy=P.y+4-(this.y+12),d=Math.hypot(cx,cy)||1,rage=this.hp<this.max/2;
+  if(this.cs>0){this.cs-=dt;if(this.cs<.7)moveBox(this,this.cvx*dt,this.cvy*dt)}
+  else{moveBox(this,cx/d*(rage?30:22)*dt,cy/d*(rage?30:22)*dt);
+   this.breath-=dt;if(this.breath<0){this.breath=rage?1.8:2.5;const a=Math.atan2(cy,cx);for(let i=-3;i<=3;i++)shoot(this.x+17,this.y+10,Math.cos(a+i*.13)*(85+Math.random()*25),Math.sin(a+i*.13)*(85+Math.random()*25),'fire')}
+   this.charge-=dt;if(this.charge<0){this.charge=rage?4.5:6.5;this.cs=1.3;this.cvx=cx/d*170;this.cvy=cy/d*170;ftext(this.x+17,this.y-16,'Ataque de força bruta!','#ffb347')}
+   if(rage){this.ring-=dt;if(this.ring<0){this.ring=4;for(let i=0;i<14;i++){const a=i/14*Math.PI*2;shoot(this.x+17,this.y+12,Math.cos(a)*60,Math.sin(a)*60,'fire')}}}}
+  this.talk-=dt;if(this.talk<0){this.talk=6;ftext(this.x+17,this.y-24,pick(['Chave nº 41.982.337... errada!','Tentando 0000...0001!','Só faltam 10^616 chaves...','Vigenère eu quebrei em minutos!','César: 25 chaves. Moleza!']),'#ffe0b0')}
+  if(ov(this,P))hurtPlayer(2,this.x+17,this.y+12)}
+ hurt(dmg){this.hp-=dmg;this.flash=.15;SND.hit();burst(this.x+17,this.y+12,'#ffb347',7);ftext(this.x+17,this.y-14,'-'+dmg,'#ffd166');
+  if(this.hp<=0){this.dead=true;S.dragonDead=true;boss=null;cur.proj.length=0;burst(this.x+17,this.y+12,'#ff6b3d',40);save();const tr=this.tries;setTimeout(()=>victory(tr),600)}}
+ draw(c){const x=this.x+17,y=this.y+12,fl=Math.sin(this.t*4)*1.5,face=P.x+5>x?1:-1;c.fillStyle='#0005';c.beginPath();c.ellipse(x,y+12,20,5,0,0,7);c.fill();if(this.flash>0)c.globalAlpha=.5;
+  const wing=Math.sin(this.t*6)*5;c.fillStyle='#6b1d1d';[[-1],[1]].forEach(([s])=>{c.beginPath();c.moveTo(x+s*4,y-6);c.lineTo(x+s*30,y-22+wing);c.lineTo(x+s*24,y+2);c.closePath();c.fill()});
+  c.fillStyle='#a8322d';c.beginPath();c.ellipse(x,y+fl,18,13,0,0,7);c.fill();c.fillStyle='#e0a050';c.beginPath();c.ellipse(x,y+4+fl,10,7,0,0,7);c.fill();
+  c.fillStyle='#a8322d';c.beginPath();c.moveTo(x-face*14,y+6);c.quadraticCurveTo(x-face*32,y+16,x-face*36,y+4);c.lineTo(x-face*30,y+10);c.closePath();c.fill();
+  const hx=x+face*16,hy=y-10+fl;circ(c,hx,hy,9,'#b83a33');c.fillStyle='#8a2420';c.fillRect(hx+face*4-4,hy+2,10,6);c.fillStyle='#f3e6c4';c.beginPath();c.moveTo(hx-5,hy-6);c.lineTo(hx-8,hy-16);c.lineTo(hx-2,hy-8);c.fill();c.beginPath();c.moveTo(hx+5,hy-6);c.lineTo(hx+8,hy-16);c.lineTo(hx+2,hy-8);c.fill();
+  c.fillStyle='#ffde59';c.fillRect(hx+face*3-1,hy-3,3,3);c.fillStyle='#000';c.fillRect(hx+face*3,hy-3,1,3);
+  if(this.cs>.7){c.strokeStyle='#ffb347';c.lineWidth=1;c.beginPath();c.arc(x,y,24+Math.sin(this.t*30)*2,0,7);c.stroke()}c.globalAlpha=1}}
+
+/* ============ projéteis ============ */
+function shoot(x,y,vx,vy,kind){cur.proj.push({x,y,vx,vy,kind,life:5,ch:ABC[rnd(26)]})}
+
+/* ============ objetos ============ */
+const tid=(x,y)=>`${cur.id}:${x}:${y}`;
+function pickup(kind,x,y,data){return{kind:'pickup',pk:kind,x,y,w:10,h:10,data,t:Math.random()*5,
+ enter(){if(this.gone)return;this.gone=true;SND.pick();
+  if(kind==='heart'){S.hp=Math.min(S.maxHp,S.hp+2);ftext(x+5,y-4,'+♥','#ff8a9a')}
+  if(kind==='scroll'){S.scroll=true;save();say([['','Você pegou o <em>Pergaminho Selado</em>. Está trancado com o cadeado da guardiã da torre!'],['','No selo está gravado o número do cadeado: <em>3233</em>. Hmm... é um número bem pequeno.'],['','Se der para descobrir quais dois minérios formaram esse número, dá para abrir!']],openBreak)}},
+ draw(c){if(this.gone)return;this.t+=1/60;const b=Math.sin(this.t*4)*1.5;c.fillStyle='#0004';c.beginPath();c.ellipse(x+5,y+10,4,1.5,0,0,7);c.fill();
+  if(kind==='heart'){c.fillStyle='#e8414b';c.save();c.translate(x,y-2+b);c.scale(.62,.62);c.fill(new Path2D(HEART));c.restore()}
+  if(kind==='scroll'){c.fillStyle='#f3e6c4';c.fillRect(x,y+b,10,7);c.fillStyle='#b4925a';c.fillRect(x-1,y+b,2,7);c.fillRect(x+9,y+b,2,7);c.fillStyle='#b8243f';c.fillRect(x+4,y+2+b,3,3);if((this.t*3|0)%2){c.fillStyle='#fff';c.fillRect(x+11,y-3+b,1,1)}}}}}
+function npc(id,x,y,talk){return{kind:'npc',x:x*16+2,y:y*16+6,w:12,h:9,img:NPCS[id],solid:()=>true,interact:talk,
+ draw(c){const b=Math.sin(T*2+x)*.5;c.fillStyle='#0004';c.beginPath();c.ellipse(this.x+6,this.y+9,6,2,0,0,7);c.fill();const fl=P.x<this.x;c.save();c.translate(this.x+(fl?12:0),this.y-8+b);if(fl)c.scale(-1,1);c.drawImage(this.img,0,0);c.restore()}}}
+function sign(x,y,text,stone){return{kind:'sign',x:x*16+2,y:y*16+6,w:12,h:9,solid:()=>true,interact(){say([['',text]]);if(stone){S.tablet=true;save()}},
+ draw(c){const X=x*16,Y=y*16;if(stone){c.fillStyle='#0004';c.fillRect(X+2,Y+13,12,3);c.fillStyle='#6d7489';c.fillRect(X+2,Y+2,12,12);c.fillStyle='#8f97ad';c.fillRect(X+2,Y+2,12,2);c.fillStyle='#59d8e6';for(let i=0;i<3;i++)c.fillRect(X+4,Y+6+i*2,8-i*2,1)}else{c.fillStyle='#4a2f1d';c.fillRect(X+7,Y+8,2,8);c.fillStyle='#a8743a';c.fillRect(X+2,Y+2,12,8);c.fillStyle='#7a5228';c.fillRect(X+3,Y+4,10,1);c.fillRect(X+3,Y+6,8,1)}}}}
+function gate(x,y,cond,msg){return{kind:'gate',x:x*16,y:y*16,w:16,h:16,solid:()=>!cond(),interact(){if(!cond())say([['',msg]])},
+ draw(c){if(cond())return;const X=x*16,Y=y*16;c.fillStyle='#1d1530';c.fillRect(X,Y,16,16);c.fillStyle='#4b3a6a';for(let i=0;i<4;i++)c.fillRect(X+1+i*4,Y,2,16);c.fillStyle='#2b2045';c.fillRect(X,Y+6,16,3);const a=.5+.4*Math.sin(T*3+x);c.fillStyle=`rgba(143,240,255,${a})`;c.fillRect(X+6,Y+5,4,1);c.fillRect(X+7,Y+4,2,5)}}}
+function chest(x,y,i,give){const id=tid(x,y);return{kind:'chest',x:x*16+1,y:y*16+4,w:14,h:11,solid:()=>true,interact(){if(S.taken[id])return say([['','O baú está vazio.']]);if(boss&&!boss.dead)return say([['',`<em>${boss.name}</em> guarda este baú. Vença a luta primeiro!`]]);S.taken[id]=1;S.selo[i]=true;S.maxHp+=2;S.hp=S.maxHp;SND.solve();save();give()},
+ draw(c){const X=x*16,Y=y*16,op=S.taken[id];c.fillStyle='#0004';c.fillRect(X+1,Y+13,14,3);c.fillStyle='#7a4a22';c.fillRect(X+1,Y+5,14,10);c.fillStyle=op?'#2a1a0e':'#9a5f2c';c.fillRect(X+1,Y+(op?3:4),14,op?4:5);c.fillStyle='#f2c14e';c.fillRect(X+1,Y+8,14,1);c.fillRect(X+7,Y+7,2,4);if(!op&&(T*2|0)%3===0){c.fillStyle='#fff';c.fillRect(X+12,Y+3,1,1)}}}}
+function wheel(x,y,P_,key){return{kind:'wheel',x:x*16+1,y:y*16+2,w:14,h:13,solid:()=>true,P:P_,key,spin:0,
+ onHit(){if(S[P_.done])return;S[key]=(S[key]+1)%26;this.spin=1;SND.click();check(this)},interact(){if(S[P_.done])return say([['','A roda está travada na chave certa: k = '+P_.k+'.']]);S[key]=(S[key]+25)%26;this.spin=-1;SND.click();check(this)},
+ draw(c){const cx=x*16+8,cy=y*16+7,s=S[key];this.spin*=.85;const ang=-(s+this.spin)/26*Math.PI*2;c.fillStyle='#0004';c.beginPath();c.ellipse(cx,cy+8,8,2.5,0,0,7);c.fill();c.fillStyle='#5a4a3a';c.fillRect(cx-2,cy+2,4,7);
+  circ(c,cx,cy,8.5,'#2a1d12');circ(c,cx,cy,7.5,'#c9b37e');circ(c,cx,cy,4,'#7a5c2e');c.strokeStyle='#2a1d12';c.lineWidth=.8;for(let i=0;i<8;i++){const a=ang+i/8*Math.PI*2;c.beginPath();c.moveTo(cx+Math.cos(a)*4,cy+Math.sin(a)*4);c.lineTo(cx+Math.cos(a)*7.5,cy+Math.sin(a)*7.5);c.stroke()}
+  c.fillStyle='#b8243f';c.beginPath();c.moveTo(cx-2,cy-11);c.lineTo(cx+2,cy-11);c.lineTo(cx,cy-8);c.fill();c.fillStyle='#fff3c4';c.font='bold 5px sans-serif';c.textAlign='center';c.fillText(s,cx,cy+2);
+  if(S[P_.done]){c.fillStyle='rgba(125,255,161,.35)';circ(c,cx,cy,9+Math.sin(T*4),'rgba(125,255,161,.25)')}}}}
+function check(w){if(caesar(w.P.c,-S[w.key])===w.P.plain&&S[w.key]===w.P.k){S[w.P.done]=true;SND.solve();toast('Portão decifrado!');save();
+ setTimeout(()=>say(w.P.done==='f1'?[['Caio','Abriu! "ABRA A PORTA". Você desfez o truque do César!'],['Caio','Mas o próximo portão... ninguém sabe quantos passos são. Fala comigo antes de seguir.']]:[['','"O SELO ESTA COM O BRUXO"! Eram 10 passos.'],['','Você achou testando posição por posição. Isso é <em>força bruta</em>: com só 25 opções, não tem segredo que aguente.']]),300)}}
+function plate(x,y,i){return{kind:'plate',x:x*16+2,y:y*16+2,w:12,h:12,i,
+ enter(){if(S.x1&&S.x2)return;S.plates^=1<<(7-i);SND.click();xorCheck()},
+ draw(c){const X=x*16,Y=y*16,on=(S.plates>>(7-i))&1;c.fillStyle='#0b0d18';c.fillRect(X+1,Y+1,14,14);c.fillStyle=on?'#59d8e6':'#3a405e';c.fillRect(X+2,Y+2,12,12);c.fillStyle=on?'#c9f8ff':'#565e85';c.fillRect(X+2,Y+2,12,2);c.fillStyle=on?'#0b2a33':'#9aa3c9';c.font='bold 8px VT323,monospace';c.textAlign='center';c.fillText(on,X+8,Y+12)}}}
+function xorCheck(){if(!S.x1&&S.plates===XK1){S.x1=true;S.plates=0;SND.solve();toast('1ª tranca aberta!');save();setTimeout(()=>say([['','A porta mostrou a letra <em>S</em>. Tranca 1 aberta!'],['','As placas apagaram de novo. A 2ª tranca não tem tábua... ela só mostra o que precisa sair. Dá para descobrir a chave assim!']]),200)}
+ else if(S.x1&&!S.x2&&((XC2^S.plates)===XP2)){S.x2=true;SND.solve();toast('Porta da cripta aberta!');save();setTimeout(()=>say([['','Porta aberta! Você descobriu a chave só sabendo o que tinha que sair.'],['','Espiões fazem exatamente isso: se adivinham um pedaço da mensagem, descobrem a chave. Por isso uma chave dessas nunca deve ser usada duas vezes!']]),200)}}
+function rock(x,y,n){const id=tid(x,y);return{kind:'rock',x:x*16+1,y:y*16+3,w:14,h:12,n,solid:()=>!S.taken[id],
+ onHit(){if(S.taken[id])return;S.taken[id]=1;burst(x*16+8,y*16+8,'#9aa0aa',10);SND.hit();
+  if(isPrime(n)){if(!S.ores.includes(n))S.ores.push(n);S.ores.sort((a,b)=>a-b);ftext(x*16+8,y*16-4,`${n}: minério puro!`,'#7dffa1');SND.pick()}else ftext(x*16+8,y*16-4,factorStr(n)+'. Rachou, é falso!','#ffb3a3');save()},
+ draw(c){if(S.taken[id])return;const X=x*16,Y=y*16;c.fillStyle='#0004';c.beginPath();c.ellipse(X+8,Y+14,7,2,0,0,7);c.fill();c.fillStyle='#6f7380';c.beginPath();c.moveTo(X+1,Y+14);c.lineTo(X+3,Y+5);c.lineTo(X+8,Y+2);c.lineTo(X+13,Y+5);c.lineTo(X+15,Y+14);c.closePath();c.fill();c.fillStyle='#9aa0ae';c.beginPath();c.moveTo(X+3,Y+6);c.lineTo(X+8,Y+3);c.lineTo(X+11,Y+6);c.lineTo(X+7,Y+8);c.closePath();c.fill();
+  c.font='bold 7px sans-serif';c.textAlign='center';c.lineWidth=2;c.strokeStyle='#1a1423';c.strokeText(n,X+8,Y+13);c.fillStyle='#fff3c4';c.fillText(n,X+8,Y+13)}}}
+function runeObj(x,y,L){const id=tid(x,y);return{kind:'rune',x:x*16+3,y:y*16+3,w:10,h:10,
+ enter(){if(S.taken[id])return;S.taken[id]=1;S.runes.push(L);SND.pick();toast('Runa '+L+' obtida');save()},
+ draw(c){if(S.taken[id])return;const X=x*16,Y=y*16,b=Math.sin(T*3+x)*1.5;c.fillStyle='#0004';c.beginPath();c.ellipse(X+8,Y+14,5,1.5,0,0,7);c.fill();c.fillStyle='#585068';c.beginPath();c.ellipse(X+8,Y+8+b,6,7,0,0,7);c.fill();c.fillStyle='#7a7090';c.beginPath();c.ellipse(X+7,Y+6+b,4,4,0,0,7);c.fill();c.fillStyle=`rgba(255,222,89,${.7+.3*Math.sin(T*4)})`;c.font='bold 9px "Pixelify Sans",sans-serif';c.textAlign='center';c.fillText(L,X+8,Y+11+b)}}}
+function altar(x,y,act,glow){return{kind:'altar',x:x*16+1,y:y*16+4,w:14,h:11,solid:()=>true,interact:act,
+ draw(c){const X=x*16,Y=y*16,g=glow();c.fillStyle='#0005';c.fillRect(X+1,Y+13,14,3);c.fillStyle='#8a8296';c.fillRect(X+2,Y+6,12,9);c.fillStyle='#b4abc2';c.fillRect(X+1,Y+5,14,3);
+  circ(c,X+8,Y+3,3.5,g?`rgba(143,240,255,${.7+.3*Math.sin(T*6)})`:'#4a4560');if(g){c.fillStyle='rgba(143,240,255,.18)';c.beginPath();c.arc(X+8,Y+4,9+Math.sin(T*6)*2,0,7);c.fill()}}}}
+function exitObj(x,y,dest){return{kind:'exit',x:x*16,y:y*16,w:16,h:16,dest,draw(){}}}
+
+/* ============ falas dos NPCs ============ */
+const N=(n,t)=>[n,t];
+function talkAda(){if(S.stage<1)return say([N('Ada','Ah, acordou, '+esc(CH().name)+'! Sou Ada, a guardiã desta vila.'),N('Ada','No topo da torre, ao sul, mora a <em>Grande Arquivista</em>, guardiã de todas as mensagens secretas do reino. Ninguém sabe o nome dela: na porta só está escrito <em>'+ENC_NAME+'</em>.'),N('Ada','A torre só abre com <em>3 selos</em>. Cada um está guardado num lugar onde as pessoas escondiam mensagens de um jeito diferente.'),N('Ada','Cada selo tem um guardião: o <em>Bruxo Isaac</em> na floresta, o <em>Secret Girotto</em> no templo e a <em>Luciana</em> na cripta.'),N('Ada','Aprenda os truques de cada lugar: ela vai cobrar tudo na prova final!'),N('Ada','Cada monstro derrotado dá <em>experiência</em>. Subiu de nível? Gaste os pontos em <em>Atributos</em> e fique forte para os guardiões.'),N('Ada','Comece pela <em>floresta, a oeste</em>. Já destranquei o portão.'),N('Ada','Ah, e a fonte aqui do lado cura. O seu <em>Grimório</em>, no canto, guarda tudo o que você aprender.')],()=>{S.stage=1;S.codex.intro=1;save();toast('Nova anotação no Grimório')});
+ if(S.dragonDead)return say([N('Ada','Brutus caiu! Nem tentando a vida inteira ele adivinharia a sua chave. O reino está a salvo!')]);
+ if(S.sword)return say([N('Ada','Que lâmina linda! A caverna a nordeste se abriu... cuidado com o que mora lá.')]);
+ say([N('Ada','Próximo passo: '+objective()),N('Ada','Machucado? A fonte está logo ali.')])}
+function talkBruno(){if(S.sword)return say([N('Bruno','Essa lâmina tem tantas combinações que nem um dragão consegue chutar a certa. Pode confiar!')]);
+ if(S.scrollRead)return say([N('Bruno','Você abriu o pergaminho?! Deixa eu ver... "FORJE A LAMINA PRIMORDIAL"...'),N('Bruno','E pede dois minérios GIGANTES, com mais de 300 dígitos cada. Esse cadeado ninguém racha!'),N('Bruno','*CLANG* *CLANG* *CLANG*'),N('Bruno','Pronto: a <em>Lâmina Primordial</em>! Agora seus golpes valem por três.'),N('Bruno','Dizem que <em>Brutus, o Dragão da Força Bruta</em>, acordou na caverna a nordeste. Ele abre qualquer segredo chutando todas as chaves... quero ver chutar essa!')],()=>{S.sword=true;S.maxHp+=2;S.hp=S.maxHp;SND.solve();toast('Lâmina Primordial! Dano ×3');save()});
+ say([N('Bruno','Sou ferreiro, não decifrador! Mas se achar o projeto de uma lâmina lendária, traz aqui que eu forjo.')])}
+function talkLia(){say([N('Lia','Oi! No computador: <em>WASD ou setas</em> para andar, <em>J ou Espaço</em> para atacar, <em>E</em> para conversar e usar coisas. <em>G</em> abre o Grimório.'),N('Lia','No celular: direcional na esquerda, botão vermelho ataca, botão azul interage.'),N('Lia','Viu um <em>!</em> em cima de alguma coisa? Dá para interagir com ela.'),N('Lia','Os guardiões são fortes! Se apanhar muito, derrote mais monstros, suba de nível e aperte <em>P</em> (ou o botão Atributos) para ficar mais forte.')])}
+function talkCaio(){if(!S.f1)return say([N('Caio','Ave! Sou Caio, soldado de Júlio César.'),N('Caio','Tá vendo o portão? As letras dele estão embaralhadas do jeito do César.'),N('Caio','O truque dele era simples: empurrar todas as letras alguns passos no alfabeto. O A virava D, o B virava E...'),N('Caio','Essa <em>roda</em> desfaz o truque. <em>Bata nela</em> com a espada e olhe as letras se mexendo lá em cima.'),N('Caio','Ah, e esse portão foi trancado com <em>3 passos</em>. Três golpes e pronto!')],()=>{S.codex.caesar=1;save();toast('Nova anotação no Grimório')});
+ if(!S.f2)return say([N('Caio','O próximo portão... ninguém lembra quantos passos são.'),N('Caio','Mas a roda só tem <em>25 posições</em>. É só ir girando até a frase aparecer!'),N('Caio','Testar todas as opções até acertar tem até nome: <em>força bruta</em>.'),N('Caio','Truque de espião: o A é a letra que mais aparece em português. Se uma letra se repete muito, aposto que é um A.')],()=>{S.codex.brute=1;save()});
+ say([N('Caio','Viu como foi fácil? Com tão poucas opções, qualquer curioso descobre. O monge do Templo, ao norte da vila, tem um truque melhor.')])}
+function talkBlaise(){if(!S.codex.vig)return say([N('Blaise','Paz, viajante. Sou Blaise.'),N('Blaise','O problema do truque de César é que todas as letras andam o mesmo tanto. Fácil de adivinhar.'),N('Blaise','No meu truque, cada letra anda um tanto diferente. Quem decide é uma <em>palavra secreta</em>.'),N('Blaise','Cada letra da palavra é um tamanho de passo. Com a palavra LUA: a 1ª letra anda o "L", a 2ª anda o "U", a 3ª anda o "A"... e a palavra recomeça.'),N('Blaise','O altar do santuário pede uma palavra de <em>3 runas</em>. Elas estão espalhadas pelas alas do templo, junto com algumas falsas.'),N('Blaise','Um segredo: cada runa só mexe nas letras da <em>cor dela</em>. Acerte uma cor de cada vez.')],()=>{S.codex.vig=1;save();toast('Nova anotação no Grimório')});
+ if(!S.vig)return say([N('Blaise','Runas na bolsa: '+(S.runes.join(', ')||'nenhuma ainda')+'. No altar, troque a runa de um encaixe até as letras daquela cor começarem a formar palavras.')]);
+ say([N('Blaise','Essa cifra ficou 300 anos sem ser quebrada. E você venceu do mesmo jeito que os espiões de verdade: uma cor de cada vez!')])}
+function talkVernam(){if(!S.codex.xor)return say([N('Vernam','Bzzt! Sou Vernam. Aqui embaixo tudo funciona com <em>luzes</em>: acesa ou apagada.'),N('Vernam','Até as letras viram uma fileira de 8 luzes. Cada letra tem o seu desenho.'),N('Vernam','As 8 placas no chão formam a sua chave. Cada placa acesa <em>inverte</em> a luz da porta que está na mesma coluna: acesa apaga, apagada acende.'),N('Vernam','E o melhor: a mesma chave tranca e destranca. Inverteu duas vezes, voltou ao começo!'),N('Vernam','A 1ª tranca usa a chave escrita numa <em>tábua de pedra</em>, na sala a sudeste. Vai lá dar uma olhada.')],()=>{S.codex.xor=1;save();toast('Nova anotação no Grimório')});
+ if(!S.x2)return say([N('Vernam',S.x1?'A 2ª tranca diz qual letra precisa sair. Vai acendendo placas até a fileira do <em>resultado ficar toda verde</em>.':'Leu a tábua? Acenda as placas onde ela mostra 1 e deixe apagadas onde mostra 0.')]);
+ say([N('Vernam','Se a chave for sorteada, do tamanho da mensagem e usada uma única vez, ninguém consegue abrir. Nem eu!')])}
+function talkRivest(){if(!S.codex.rsa)return say([N('Rivest','Olá! Sou Rivest. Até agora, quem tranca e quem abre precisa ter a mesma chave.'),N('Rivest','Mas e se um espião pegar a chave no caminho? Pra resolver isso, eu e meus amigos inventamos um truque.'),N('Rivest','Você vai ter <em>duas coisas</em>: um <em>cadeado aberto</em>, que pode dar pra todo mundo, e uma <em>chave secreta</em>, só sua.'),N('Rivest','Qualquer um tranca uma mensagem com o seu cadeado. Só você abre.'),N('Rivest','Pra forjar isso, preciso de dois <em>minérios puros</em>: números primos, que não racham em pedaços menores. Quebre as rochas da mina!'),N('Rivest','Cuidado: algumas rochas parecem puras, mas racham. O 51 e o 91 enganam muita gente.')],()=>{S.codex.rsa=1;save();toast('Nova anotação no Grimório')});
+ if(!S.keys)return say([N('Rivest',S.ores.length<2?'Ainda falta'+(S.ores.length?' 1 minério':'m 2 minérios')+'. Bata nas rochas da mina, à esquerda.':'Já tem minérios! A forja fica à direita do tapete.')]);
+ if(!S.oracle)return say([N('Rivest','Seu cadeado está pronto! Vou trancar uma mensagem com ele.'),N('Rivest','Agora abra usando a sua chave secreta. Vamos ver se funciona!')],openOracle);
+ say([N('Rivest',S.bossDead?'Você abriu o cadeado da Alessandra porque os minérios dela eram pequenos. Os de verdade têm centenas de dígitos!':'A escada está liberada. Dizem que a guardiã da torre usou minérios pequenos demais no cadeado dela...')])}
+
+/* ============ montagem do mapa ============ */
+function loadMap(id,tx,ty){const def=MAPS[id];const m=def.build();const M={...def,g:m.g,w:m.w,h:m.h};
+ cur={id,M,objs:[],ents:[],proj:[],parts:[],texts:[],bg:null};boss=null;let si=0,ri=0;
+ const add=o=>cur.objs.push(o);
+ for(let y=0;y<M.h;y++)for(let x=0;x<M.w;x++){const ch=M.g[y][x];if(SOLID.has(ch)||ch==='.'||ch===','||ch==='f')continue;
+  const floor=M.theme==='out'?(['1','2','3','4','5','9','w','n','e','s','c','G','Q','B'].includes(ch)?',':'.'):(['D','U'].includes(ch)?',':'.');
+  if(ch!=='U')M.g[y][x]=floor;
+  if(def.exits&&def.exits[ch]){add(exitObj(x,y,def.exits[ch]));if(ch==='U')M.g[y][x]='U';continue}
+  const G=(c,msg)=>add(gate(x,y,c,msg));
+  switch(id+ch){
+  case 'hubw':G(()=>S.stage>=1,'O portão da floresta está trancado. Fale com a Sábia Ada primeiro.');break;
+  case 'hubn':G(()=>S.selo[0],'Um selo mágico bloqueia o caminho. Requer o <em>Selo de César</em>.');break;
+  case 'hube':G(()=>S.selo[1],'Selado. Requer o <em>Selo de Vigenère</em>.');break;
+  case 'hubs':G(()=>S.selo[0]&&S.selo[1]&&S.selo[2],'A Torre RSA exige os <em>três selos</em>: César, Vigenère e XOR.');break;
+  case 'hubc':G(()=>S.sword,'Um rugido ecoa da caverna... Só uma lâmina lendária pode enfrentar o que vive ali.');break;
+  case 'forestG':G(()=>S.f1,'A inscrição do portão está cifrada. Use a <em>Roda de César</em> ao lado.');break;
+  case 'forestQ':G(()=>S.f2,'Outro portão cifrado. Use a roda desta clareira.');break;
+  case 'templeD':G(()=>S.vig,'A porta do santuário só abre com a chave certa no altar.');break;
+  case 'cryptD':G(()=>S.x1&&S.x2,'Porta com duas trancas de bits. Use as placas no chão.');break;
+  case 'towerG':G(()=>S.oracle,'Rivest bloqueou a escada até você provar que domina suas chaves RSA.');break;
+  case 'arenag':G(()=>S.bossDead,'Uma barreira de letras impede a fuga!');break;
+  case 'lairg':G(()=>S.dragonDead,'O calor da caverna sela a saída!');break;
+  case 'huba':add(npc('ada',x,y,talkAda));break;
+  case 'hubb':add(npc('bruno',x,y,talkBruno));break;
+  case 'hubv':add(npc('lia',x,y,talkLia));break;
+  case 'hubK':add({kind:'anvil',x:x*16+2,y:y*16+7,w:12,h:8,solid:()=>true,draw(c){const X=x*16,Y=y*16;c.fillStyle='#0004';c.fillRect(X+2,Y+13,12,3);c.fillStyle='#3a3a44';c.fillRect(X+5,Y+9,6,5);c.fillStyle='#55555f';c.fillRect(X+1,Y+6,14,4);c.fillStyle='#7a7a88';c.fillRect(X+1,Y+6,14,1)}});break;
+  case 'hubF':add({kind:'fountain',x:x*16,y:y*16+2,w:16,h:14,solid:()=>true,interact(){S.hp=S.maxHp;SND.solve();toast('Vida restaurada');save()},draw(c){const X=x*16,Y=y*16;c.fillStyle='#0004';c.beginPath();c.ellipse(X+8,Y+14,8,2.5,0,0,7);c.fill();c.fillStyle='#8f8a9e';c.beginPath();c.ellipse(X+8,Y+10,8,5,0,0,7);c.fill();c.fillStyle='#3f86d0';c.beginPath();c.ellipse(X+8,Y+9,6,3.5,0,0,7);c.fill();c.fillStyle='#8f8a9e';c.fillRect(X+7,Y+1,2,8);const d=(T*2)%1;c.fillStyle='#bfe3ff';c.fillRect(X+4+d*2,Y+2+d*6,1,2);c.fillRect(X+11-d*2,Y+2+d*6,1,2);c.fillRect(X+7,Y,2,2)}});break;
+  case 'forestC':add(npc('caio',x,y,talkCaio));break;
+  case 'forestW':add(wheel(x,y,{...F1,done:'f1'},'w1'));break;
+  case 'forestV':add(wheel(x,y,{...F2,done:'f2'},'w2'));break;
+  case 'forestx':add(chest(x,y,0,()=>say([N('','Você obteve o <em>Selo de César</em>! (+1 coração)'),N('','O caminho para o Templo de Vigenère, ao norte da vila, está livre.')])));break;
+  case 'templeM':add(npc('blaise',x,y,talkBlaise));break;
+  case 'templer':add(runeObj(x,y,def.runes[ri++]));break;
+  case 'templeA':add(altar(x,y,openVigAltar,()=>!S.vig));break;
+  case 'templex':add(chest(x,y,1,()=>say([N('','Você obteve o <em>Selo de Vigenère</em>! (+1 coração)'),N('','A Cripta do XOR, a leste da vila, foi destravada.')])));break;
+  case 'cryptN':add(npc('vernam',x,y,talkVernam));break;
+  case 'cryptp':add(plate(x,y,x-12));break;
+  case 'cryptx':add(chest(x,y,2,()=>say([N('','Você obteve o <em>Selo do XOR</em>! (+1 coração)'),N('','Com os três selos, a <em>Torre RSA</em> ao sul da vila vai se abrir.')])));break;
+  case 'towerL':add(npc('rivest',x,y,talkRivest));break;
+  case 'towero':add(rock(x,y,ROCKS[ri++%ROCKS.length]));break;
+  case 'towerA':add(altar(x,y,openForge,()=>!S.keys));break;
+  case 'forestB':case 'templeB':case 'cryptB':case 'arenaB':{const bid=BID[id],dead=bid==='alessandra'?S.bossDead:S.beaten[bid];if(!dead){boss=new Boss(bid,x*16,y*16);cur.ents.push(boss)}else if(bid==='alessandra'&&!S.scroll)add(pickup('scroll',x*16,y*16));break}
+  case 'forestY':case 'templeY':case 'cryptY':case 'arenaY':add(altar(x,y,()=>{if(boss&&boss.shield>=0)openShield(boss.shield);else say([N('','O altar está adormecido. Ele acorda quando o guardião levanta um escudo.')])},()=>boss&&boss.shield>=0));break;
+  case 'lairB':if(!S.dragonDead){boss=new Dragon(x*16-10,y*16);cur.ents.push(boss)}break;
+  default:
+   if(ch==='S'){const st=id==='crypt';add(sign(x,y,def.signs[st?0:si++],st))}
+   else if(ch==='m')cur.ents.push(new Enemy('slime',x*16+3,y*16+4));
+   else if(ch==='b')cur.ents.push(new Enemy('bat',x*16+3,y*16+5));
+   else if(ch==='z')cur.ents.push(new Enemy('skel',x*16+3,y*16+6));
+  }}
+ cur.bg=prerender(M);P.x=tx*16+3;P.y=ty*16+6;P.kx=P.ky=0;P.exitLock=true;S.map=id;save();zoneTitle(M);hudKey='';
+ if(id==='lair'&&!S.dragonDead)setTimeout(()=>say([N('Brutus','HAHAHA! Eu sou BRUTUS, o Dragão da Força Bruta!'),N('Brutus','A roda de César? 25 chutes. As runas? Fácil. O cadeado da Alessandra? Moleza!'),N('Brutus','Eu chuto um bilhão de chaves por segundo. Essa espadinha aí? Vou adivinhar a chave dela agora mesmo!')]),500)}
+
+/* ============ painéis ao vivo ============ */
+function strip(s){return `<div class="strip"><div><span class="lab">escrito</span>${[...ABC].map(l=>`<i>${l}</i>`).join('')}</div><div class="r2"><span class="lab">você lê</span>${[...ABC].map(l=>`<i>${caesar(l,-s)}</i>`).join('')}</div></div>`}
+function xorRows(C,Kv,target,click){const row=(lab,v,f)=>`<div class="xr"><span class="xl">${lab}</span>${[...bin8(v)].map((b,i)=>f(b,i)).join('')}<span class="xc">${chr(v)}</span></div>`;const out=C^Kv;
+ return row('Luzes da porta',C,b=>`<span class="bit">${b}</span>`)+row('Suas placas',Kv,(b,i)=>click?`<button class="bit ${b==='1'?'on':''}" data-bit="${7-i}">${b}</button>`:`<span class="bit ${b==='1'?'on':''}">${b}</span>`)+row('Resultado',out,(b,i)=>`<span class="bit ${target==null?'':(b===bin8(target)[i]?'m':'n')}">${b}</span>`)+(target!=null?row('Precisa sair',target,b=>`<span class="bit">${b}</span>`):'')}
+let panelKey='';
+function panel(){let h='';const pc={x:P.x+5,y:P.y+4};
+ if(cur.id==='forest'){for(const o of cur.objs)if(o.kind==='wheel'&&Math.hypot(o.x+7-pc.x,o.y+6-pc.y)<70){const s=S[o.key],pt=caesar(o.P.c,-s),ok=S[o.P.done],first=o.key==='w1';
+  const tip=ok?'Aberto! A roda travou na posição certa.':first?(s===0?'Dê um golpe na roda e olhe as letras.':s<3?'Isso! Cada golpe volta todas as letras 1 passo. Caio falou em 3...':'Passou do ponto. Interaja com a roda para voltar.'):(s===0?'Ninguém sabe a posição. Vá girando!':`Posições testadas: ${s} de 25. Continue até aparecer uma frase.`);
+  h=`<h4>${first?'Portão de César':'Portão misterioso'}</h4><div>Escrito: <span class="ct">${o.P.c}</span></div><div>Você lê: <span class="pt ${ok?'ok':''}">${pt}</span></div><small>${tip}</small>`}}
+ if(cur.id==='crypt'&&pc.y>12*16&&pc.y<20*16&&pc.x>9*16&&pc.x<22*16&&!(S.x1&&S.x2)){
+  if(!S.x1)h=`<h4>Tranca 1 de 2</h4>${xorRows(XC1,S.plates,null)}<small>${S.tablet?'A tábua dizia: <b>0 1 0 1 1 0 1 0</b>. Acenda as placas onde tem 1.':'Cada placa acesa inverte a luz de cima. A chave certa está numa tábua, na sala a sudeste.'}</small>`;
+  else h=`<h4>Tranca 2 de 2</h4>${xorRows(XC2,S.plates,XP2)}<small>Sem tábua desta vez! Acenda placas até o resultado ficar todo verde.</small>`}
+ if(h!==panelKey){panelKey=h;$('#panel').innerHTML=h;$('#panel').hidden=!h}}
+
+/* ============ altar de Vigenère ============ */
+const SLC=['#d1495b','#2e86ab','#3b9b5a','#e58e26'];
+function vigView(cipher,key,sel){let i=0;const cells=[...cipher].map(ch=>{if(ch===' ')return '<span class="vc sp"></span>';const s=i++%key.length,kl=key[s],pl=kl?ABC[mod(ch.charCodeAt(0)-kl.charCodeAt(0),26)]:'·';return `<span class="vc ${sel===s?'hl':''}" style="--c:${SLC[s]}"><i>${ch}</i><b>${pl}</b></span>`}).join('');
+ const slots=key.map((k,s)=>`<div class="slot ${sel===s?'hl':''}" style="--c:${SLC[s]}"><button data-up="${s}" aria-label="Próxima letra">▲</button><span>${k||'?'}</span><small>${k?(k.charCodeAt(0)-65)+' passos':''}</small><button data-dn="${s}" aria-label="Letra anterior">▼</button></div>`).join('');
+ return `<div class="slots">${slots}</div><p style="font-size:13px;margin:2px 0">Em cima: o que está escrito. Embaixo: o que você lê. Cada encaixe só mexe nas letras da cor dele.</p><div class="vgrid">${cells}</div>`}
+function cycle(opts,v,dir){const a=[null,...opts];return a[mod(a.indexOf(v)+dir,a.length)]}
+function openVigAltar(){if(S.vig)return say([N('','O altar descansa. A palavra SOL abriu o santuário.')]);
+ const key=[null,null,null];let sel=0,ok=false;
+ openOv({render:()=>{const dec=key.every(Boolean)?vig(VG.c,key.join(''),-1):'';ok=dec===VG.plain;
+  return `<h2>Altar das Runas</h2><p>Coloque uma runa em cada encaixe e veja as letras mudarem.</p>${S.runes.length?'':'<p class="warn">Sua bolsa está vazia. As runas estão nas alas do templo!</p>'}<p style="font-size:14px">Na bolsa: <b>${S.runes.join(' · ')||'—'}</b></p>${vigView(VG.c,key,sel)}${ok?`<p class="good">"${VG.plain}"! A palavra secreta era SOL.</p><button class="btn gold" data-ok="1">Abrir o santuário</button>`:''}`},
+  click:d=>{if(d.up!=null){sel=+d.up;key[sel]=cycle(S.runes,key[sel],1)}if(d.dn!=null){sel=+d.dn;key[sel]=cycle(S.runes,key[sel],-1)}if(d.ok&&ok){S.vig=true;SND.solve();save();closeOv();toast('Santuário aberto!');return}drawOv();if(ok)SND.solve()}})}
+
+/* ============ escudos do chefe ============ */
+function openShield(kind){const done=()=>{closeOv();if(boss){boss.shield=-1;boss.stun=3;toast('Escudo quebrado! Ataque!');SND.solve()}};
+ if(kind===0){const enc=!!(boss&&boss.c&&boss.c.enc&&!S.nameRev),w=enc?'ALESSANDRA':pick(['SEGREDO','CHAVE MESTRA','ENIGMA','CODIGO SECRETO','MENSAGEM']),k=enc?3:2+rnd(22),c=caesar(w,k);let s=0,ok=false;
+  openOv({render:()=>`<h2>Escudo da Roda</h2>${enc?'<p>O escudo dela tem o próprio <b>nome</b> escrito com o truque da roda. Descubra quem ela é!</p>':'<p>Igual na floresta: gire até aparecer uma palavra.</p>'}<div class="ct">${c}</div><div class="spin"><button class="btn" data-d="-1" aria-label="Voltar">◀</button><span>${s}</span><button class="btn" data-d="1" aria-label="Avançar">▶</button></div><div class="pt ${ok?'ok':''}">${caesar(c,-s)}</div>${strip(s)}${ok?'<p class="good">Escudo quebrado!</p>':''}`,
+   click:d=>{if(ok||!d.d)return;s=mod(s+(+d.d),26);if(s===k){ok=true;if(enc){S.nameRev=true;save()}setTimeout(()=>{done();if(enc)setTimeout(()=>say([['Alessandra','Então você decifrou meu nome... <em>ALESSANDRA</em>. Impressionante!']]),300)},900)}drawOv()}})}
+ if(kind===1){const w=pick(['ARQUIVO PROIBIDO','LIVRO DAS SOMBRAS','CHAVE DO TRONO','TORRE SELADA']),kk=ABC[1+rnd(25)]+ABC[1+rnd(25)],c=vig(w,kk,1),key=[null,null];let sel=0,ok=false;
+  openOv({render:()=>`<h2>Escudo das Runas</h2><p>Palavra secreta de <b>2 letras</b>. Ajuste a vermelha até as letras vermelhas fazerem sentido, depois a azul.</p>${vigView(c,key,sel)}${ok?'<p class="good">Escudo quebrado! A palavra era '+kk+'.</p>':''}`,
+   click:d=>{if(ok)return;if(d.up!=null){sel=+d.up;key[sel]=cycle([...ABC],key[sel],1)}if(d.dn!=null){sel=+d.dn;key[sel]=cycle([...ABC],key[sel],-1)}if(key.join('')===kk){ok=true;setTimeout(done,1100)}drawOv()}})}
+ if(kind===2){const tgt=65+rnd(26),kv=1+rnd(255),C=tgt^kv;let k=0,ok=false;
+  openOv({render:()=>`<h2>Escudo de Luzes</h2><p>Faça sair a letra <b>'${String.fromCharCode(tgt)}'</b>. Toque nas suas placas até o resultado ficar todo verde.</p>${xorRows(C,k,tgt,true)}${ok?'<p class="good">Escudo quebrado!</p>':''}`,
+   click:d=>{if(ok||d.bit==null)return;k^=1<<(+d.bit);if((C^k)===tgt){ok=true;setTimeout(done,1100)}drawOv()}})}}
+
+/* ============ forja RSA ============ */
+const FG={p:null,q:null,e:null,d:1,msg:'',eu:null};
+const math=(t,body)=>`<details class="calc" style="margin-top:8px"><summary style="cursor:pointer;font-weight:800">${t}</summary>${body}</details>`;
+function openForge(){if(S.keys)return showKeys();
+ openOv({render:()=>{const f=FG;let h=`<h2>Forja do Cadeado</h2><h3>1. Escolha dois minérios</h3><p>Eles serão o seu segredo. Nunca mostre a ninguém!</p><div>${S.ores.map(o=>`<button class="chip ${f.p===o||f.q===o?'on':''}" data-ore="${o}">${o}</button>`).join('')||'<p class="warn">Sem minérios ainda. Quebre as rochas da mina!</p>'}</div>`;
+  if(S.ores.length===1)h+='<p class="warn">Falta mais 1 minério.</p>';
+  if(f.p&&f.q){const n=f.p*f.q,phi=(f.p-1)*(f.q-1);h+=`<div class="calc">Seu cadeado: ${f.p} × ${f.q} = <b>${n}</b> <small>(todo mundo pode ver)</small><br>Engrenagem secreta: ${f.p-1} × ${f.q-1} = <b>${phi}</b> <small>(cada minério menos 1, só você sabe)</small></div>
+   <h3>2. Encaixe uma gema</h3><p>A gema precisa girar solta na engrenagem. Se dá para dividir a gema e a engrenagem pelo mesmo número, ela trava e racha.</p><div>${[3,5,7,11,13,17].map(e=>`<button class="chip ${f.e===e?'on':''} ${f.tried&&f.tried.includes(e)&&gcd(e,phi)!==1?'bad':''}" data-e="${e}">${e}</button>`).join('')}</div>${f.msg?`<p class="${f.e?'good':'warn'}">${f.msg}</p>`:''}`;
+   if(f.e){const v=f.e*f.d%phi,voltas=Math.floor(f.e*f.d/phi);h+=`<h3>3. Ajuste a chave secreta</h3><p>Gire o seletor até o medidor marcar <b>1</b>.</p><div class="spin" style="flex-wrap:wrap"><button class="btn" data-dd="-10">−10</button><button class="btn" data-dd="-1">−1</button><span>${f.d}</span><button class="btn" data-dd="1">+1</button><button class="btn" data-dd="10">+10</button></div><div class="calc">Gema ${f.e} × seletor ${f.d} = ${f.e*f.d}<br>Dá ${voltas} ${voltas===1?'volta':'voltas'} na engrenagem de ${phi} e sobra <b>${v}</b> ${v===1?'✔':''}</div>${v===1?'':'<button class="btn" data-eu="1">Pedir ajuda ao mestre ferreiro</button>'}${f.eu?math('Como o mestre calculou (Algoritmo de Euclides)',`<div class="eu">${esc(f.eu.rows.join('\n'))}\n\nresultado: ${f.eu.d}</div>`):''}
+    ${v===1?`<p class="good">O medidor marcou 1! Sua chave secreta é <b>${f.d}</b>.</p><button class="btn gold" data-forge="1">Forjar!</button>`:''}`}}
+  return h},
+  click:d=>{const f=FG;if(d.ore){const o=+d.ore;if(f.p===o)f.p=null;else if(f.q===o)f.q=null;else if(!f.p)f.p=o;else if(!f.q)f.q=o;else{f.p=f.q;f.q=o}f.e=null;f.d=1;f.msg='';f.eu=null;f.tried=[]}
+   const phi=f.p&&f.q?(f.p-1)*(f.q-1):0;
+   if(d.e){const e=+d.e,g=gcd(e,phi);f.tried=f.tried||[];f.tried.push(e);f.eu=null;f.d=1;if(g!==1){f.e=null;f.msg=`Crack! Dá para dividir ${e} e ${phi} por ${g}. Essa gema não serve.`;SND.deny()}else{f.e=e;f.msg=`Encaixou! Nenhum número (além do 1) divide ${e} e ${phi} ao mesmo tempo.`}}
+   if(d.dd)f.d=mod(f.d+(+d.dd)-1,phi)+1;
+   if(d.eu){f.eu=euclid(f.e,phi);f.d=f.eu.d}
+   if(d.forge){S.keys={p:f.p,q:f.q,n:f.p*f.q,phi,e:f.e,d:f.d};SND.solve();save();closeOv();toast('Cadeado e chave forjados!');setTimeout(showKeys,400);return}
+   drawOv()}})}
+function showKeys(){const k=S.keys;openOv({render:()=>`<h2>Seu cadeado e sua chave</h2><div class="keybox"><div class="pub"><b>Cadeado aberto (público)</b><p class="mono" style="font-size:24px;margin:4px 0">${k.n} · gema ${k.e}</p><small>Pode dar pra qualquer um. Serve para <b>trancar</b> mensagens para você.</small></div><div class="pri"><b>Chave secreta (privada)</b><p class="mono" style="font-size:24px;margin:4px 0">${k.d}</p><small>Só sua. É a única que <b>abre</b> o que foi trancado com o seu cadeado.</small></div></div><p>Seus minérios secretos: ${k.p} e ${k.q}. Quem descobrir quais são consegue copiar sua chave. Por isso, no mundo real, os minérios têm centenas de dígitos.</p>${!S.oracle?'<p class="good">Agora fale com Rivest.</p>':''}`})}
+
+/* ============ mensagem de Rivest ============ */
+function openOracle(){const k=S.keys,msg='SUBA A TORRE',cs=[...msg].map(ch=>modpow(code(ch),k.e,k.n));let open=0;
+ openOv({closable:false,render:()=>`<h2>Mensagem trancada</h2><p>Rivest trancou cada letra com o seu cadeado, e ela virou um número. Toque nos blocos para abrir com a sua chave secreta.</p><div class="blocks">${cs.map((c,i)=>i<open?`<div class="blk"><i>${c}</i><b>${msg[i]===' '?'␣':msg[i]}</b></div>`:`<button class="blk" data-b="${i}" ${i===open?'':'disabled'}><i>${c}</i><b>?</b></button>`).join('')}</div>${open>=3&&open<cs.length?'<button class="btn" data-all="1">Abrir o resto</button>':''}${open>=cs.length?`<p class="good">"${msg}"! Só a sua chave secreta abre o que foi trancado com o seu cadeado.</p>${math('Ver a conta por trás',`Cada bloco c foi aberto com: c<sup>${k.d}</sup> mod ${k.n}. O número que sai vira letra (A=1, B=2 ... espaço=27).`)}<button class="btn gold" data-fim="1">Subir a torre</button>`:''}`,
+  click:d=>{if(d.b!=null&&+d.b===open)open++;if(d.all)open=cs.length;if(d.fim){S.oracle=true;save();closeOv();toast('A escada está aberta!');return}drawOv()}})}
+
+/* ============ pergaminho: quebrar RSA ============ */
+const BR={tries:[],found:false,phi:false,eu:false,dec:0};
+function openBreak(){const A=ARQ,primes=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53];
+ openOv({render:()=>{let h=`<h2>Pergaminho Selado</h2><p>O cadeado da Alessandra é o número <b>${A.n}</b>. Ele foi feito multiplicando dois minérios. Descubra quais são e você recria a chave secreta dela!</p>
+  <h3>1. Martelo de primos</h3><p>Bata no ${A.n} com cada minério. Se ele rachar certinho, sem sobrar nada, você achou!</p><div>${primes.map(p=>`<button class="chip ${BR.tries.includes(p)?(A.n%p?'bad':'on'):''}" data-p="${p}" ${BR.found?'disabled':''}>${p}</button>`).join('')}</div>${BR.tries.length?`<div class="calc">${BR.tries.slice(-3).map(p=>A.n%p?`${A.n} ÷ ${p}: sobra ${A.n%p}. Não rachou.`:`${A.n} ÷ ${p} = ${A.n/p}. <b>Rachou!</b>`).join('<br>')}</div>`:''}`;
+  if(BR.found){h+=`<p class="good">${A.n} = ${A.p} × ${A.q}. Os minérios da Alessandra são ${A.p} e ${A.q}!</p><h3>2. Montar a engrenagem secreta</h3>${BR.phi?`<div class="calc">Cada minério menos 1: ${A.p-1} × ${A.q-1} = <b>${A.phi}</b></div>`:'<button class="btn" data-phi="1">Montar a engrenagem</button>'}`;
+   if(BR.phi){const eu=euclid(A.e,A.phi);h+=`<h3>3. Recriar a chave secreta</h3><p>A gema do cadeado dela é ${A.e}. Igual na forja: falta achar o número que faz o medidor marcar 1.</p>${BR.eu?`<div class="calc">Chave secreta da Alessandra: <b>${A.d}</b><br>${A.e} × ${A.d} dá 14 voltas na engrenagem de ${A.phi} e sobra 1 ✔</div>${math('Como o mestre calculou (Algoritmo de Euclides)',`<div class="eu">${esc(eu.rows.join('\n'))}\n\nresultado: ${eu.d}</div>`)}`:'<button class="btn" data-eu="1">Pedir ajuda ao mestre ferreiro</button>'}`;
+    if(BR.eu){h+=`<h3>4. Abrir o pergaminho</h3><p>Toque nos blocos para abrir cada letra.</p><div class="blocks">${A.c.map((c,i)=>i<BR.dec?`<div class="blk"><i>${c}</i><b>${A.msg[i]===' '?'␣':A.msg[i]}</b></div>`:`<button class="blk" data-b="${i}" ${i===BR.dec?'':'disabled'}><i>${c}</i><b>?</b></button>`).join('')}</div>${BR.dec>=3&&BR.dec<A.c.length?'<button class="btn" data-all="1">Abrir o resto</button>':''}`;
+     if(BR.dec>=A.c.length)h+=`<p class="pt ok" style="font-size:30px">${A.msg}</p><div class="lesson"><b>Por que foi tão fácil?</b><br>O cadeado da Alessandra tinha só 4 dígitos, então bastaram alguns golpes de martelo. Os cadeados de verdade têm mais de <b>600 dígitos</b>: nem todos os computadores do mundo juntos racham um desses a tempo.<br><br><b>Multiplicar é fácil. Desfazer a multiplicação é que é difícil.</b> É isso que protege o cadeado.<br><br>Viu que todo A virou 1? Trancar letra por letra deixa pistas. No mundo real, a mensagem é misturada em blocos grandes antes de ser trancada.</div><button class="btn gold" data-fim="1">Guardar o projeto da lâmina</button>`}}}
+  return h},
+  click:d=>{if(d.p){const p=+d.p;if(!BR.tries.includes(p))BR.tries.push(p);if(A.n%p===0){BR.found=true;SND.solve()}else SND.deny()}
+   if(d.phi)BR.phi=true;if(d.eu)BR.eu=true;if(d.b!=null&&+d.b===BR.dec)BR.dec++;if(d.all)BR.dec=A.c.length;
+   if(d.fim){S.scrollRead=true;S.codex.brute=1;save();closeOv();say([N('','O pergaminho diz: <em>FORJE A LAMINA PRIMORDIAL</em>, e traz o desenho de dois minérios gigantescos.'),N('','Leve o projeto ao <em>Ferreiro Bruno</em>, na vila.')]);return}
+   drawOv()}})}
+
+/* ============ grimório ============ */
+function openCodex(){const c=S.codex,k=S.keys;const E=(id,title,body)=>c[id]?`<details ${id==='intro'?'open':''}><summary>${title}</summary>${body}</details>`:`<details><summary class="lock">??? — ainda não descoberto</summary><p>Continue a aventura para desbloquear.</p></details>`;
+ openOv({render:()=>`<div class="codex"><h2>Grimório</h2><p>Tudo o que você aprendeu na jornada.</p>
+ ${E('intro','O que é criptografia','<p>Criptografia transforma um <b>texto claro (P)</b> em <b>texto cifrado (C)</b> usando uma <b>chave (K)</b>. Só quem tem a chave certa consegue reverter.</p><p><b>Cifrar:</b> C = E(P, K) · <b>Decifrar:</b> P = D(C, K)</p>')}
+ ${E('caesar','Cifra de César','<p>Cada letra anda <b>k</b> posições no alfabeto. É uma substituição <b>monoalfabética</b>: a mesma letra sempre vira a mesma letra.</p><p><b>C = (P + k) mod 26</b> · <b>P = (C − k) mod 26</b></p><p>Exemplo com k = 3: ATACAR → DWDFDU.</p><p><b>Fraquezas:</b> só 25 chaves (força bruta resolve) e a frequência das letras denuncia: em português, A, E e O são as mais comuns.</p>')}
+ ${E('brute','Força bruta e tamanho da chave','<p>Ataque de força bruta = testar todas as chaves possíveis. Funciona quando o espaço de chaves é pequeno:</p><table><tr><th>Cifra</th><th>Chaves</th></tr><tr><td>César</td><td>25</td></tr><tr><td>Vigenère (3 letras)</td><td>26³ = 17.576</td></tr><tr><td>XOR (8 bits)</td><td>2⁸ = 256</td></tr><tr><td>RSA n = 3233</td><td>16 divisões</td></tr><tr><td>RSA 2048 bits</td><td>bilhões de anos</td></tr></table><p>Curiosidade: um computador quântico grande, com o algoritmo de Shor, poderia fatorar n rapidamente. Por isso já existe a criptografia pós-quântica.</p>')}
+ ${E('vig','Cifra de Vigenère','<p>Usa uma <b>palavra-chave</b> que se repete. Cada letra da chave é um deslocamento diferente (A=0 ... Z=25). É <b>polialfabética</b>: a mesma letra clara vira letras diferentes.</p><p><b>Cᵢ = (Pᵢ + K₍ᵢ mod m₎) mod 26</b>, onde m é o tamanho da chave.</p><p>Exemplo, chave SOL: O+S=G, S+O=G, A+L=L ... o texto "O SANTUARIO" começa com "G GL...".</p><p><b>Como quebrar:</b> descobrir o tamanho da chave (método de Kasiski) e tratar cada coluna como uma Cifra de César separada.</p>')}
+ ${E('xor','XOR e cifras simétricas','<p>No computador, letras viram bits pela tabela <b>ASCII</b>: A = 65 = 01000001.</p><table><tr><th>a</th><th>b</th><th>a ⊕ b</th></tr><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td></tr><tr><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>0</td></tr></table><p><b>C = P ⊕ K</b> e <b>P = C ⊕ K</b>, porque K ⊕ K = 0. A mesma chave cifra e decifra: isso é criptografia <b>simétrica</b> (como o AES, usado hoje).</p><p><b>Ataque de texto conhecido:</b> se você sabe P e C, descobre K = C ⊕ P.</p><p><b>One-Time Pad:</b> chave aleatória, do tamanho da mensagem e usada uma única vez. É inquebrável.</p>')}
+ ${E('rsa','RSA: chave pública','<p>Duas chaves: a <b>pública</b> cifra, a <b>privada</b> decifra. Resolve o problema de combinar uma chave secreta à distância.</p><p><b>Gerar chaves:</b><br>1. Escolha primos p e q.<br>2. n = p × q.<br>3. φ(n) = (p − 1)(q − 1).<br>4. Escolha e com mdc(e, φ) = 1.<br>5. Ache d com e × d ≡ 1 (mod φ), pelo Euclides Estendido.</p><p><b>Cifrar:</b> c = mᵉ mod n · <b>Decifrar:</b> m = cᵈ mod n</p>'+(k?`<p class="calc">Suas chaves: p = ${k.p}, q = ${k.q}, n = ${k.n}, φ = ${k.phi}, e = ${k.e}, d = ${k.d}. Pública (${k.n}, ${k.e}), privada (${k.n}, ${k.d}).</p>`:'')+'<p><b>Por que é seguro?</b> Multiplicar p × q é fácil, mas descobrir p e q a partir de n é dificílimo quando eles são enormes.</p>')}
+ </div>`})}
+
+/* ============ vitória ============ */
+function victory(tr){openOv({render:()=>`<h2>Brutus foi derrotado!</h2><p>Brutus testou ${fmt(tr||1e10)} chaves e não chegou nem perto. A Lâmina Primordial tem 2<sup>2048</sup> ≈ 3,2 × 10<sup>616</sup> possibilidades: mesmo testando um bilhão por segundo, levaria muito mais que a idade do universo.</p>
+ <div class="lesson"><b>Sua jornada criptográfica</b><br>César: deslocamento e força bruta.<br>Vigenère: chaves polialfabéticas e análise por colunas.<br>XOR: bits, ASCII, chave simétrica e ataque de texto conhecido.<br>RSA: primos, φ(n), Euclides estendido e chaves pública e privada.<br>E a lição final: <b>a segurança está no tamanho da chave</b>.</div>
+ <button class="btn gold" data-x="1">Continuar explorando</button> <button class="btn" data-new="1">Novo jogo</button>`,click:d=>{if(d.x)closeOv();if(d.new){closeOv();openChars(ch=>{S=fresh();S.char=ch;Object.assign(FG,{p:null,q:null,e:null,d:1,msg:'',eu:null});Object.assign(BR,{tries:[],found:false,phi:false,eu:false,dec:0});loadMap('hub',14,17)})}}})}
+const fmt=n=>{const e=Math.floor(Math.log10(n));return (n/10**e).toFixed(1).replace('.',',')+' × 10^'+e};
+
+/* ============ loop ============ */
+function nearestInteract(){let best=null,bd=26;const px=P.x+5+P.fx*6,py=P.y+4+P.fy*6;for(const o of cur.objs)if(o.interact&&!(o.kind==='gate'&&!o.solid())){const d=Math.hypot(o.x+o.w/2-px,o.y+o.h/2-py);if(d<bd){bd=d;best=o}}return best}
+function update(dt){T+=dt;
+ let mx=(K.right-K.left)+joy.x,my=(K.down-K.up)+joy.y;const L=Math.hypot(mx,my);if(L>1){mx/=L;my/=L}
+ if(L>.2){if(Math.abs(mx)>Math.abs(my)){P.fx=Math.sign(mx);P.fy=0}else{P.fx=0;P.fy=Math.sign(my)}P.walk+=dt*10}
+ const sp=speed();moveBox(P,(mx*sp+P.kx)*dt,(my*sp+P.ky)*dt);P.kx*=.82;P.ky*=.82;
+ P.cd-=dt;P.inv-=dt;
+ if(S.char==='isac'&&S.hp<S.maxHp){P.rg=(P.rg||0)+dt;if(P.rg>8){P.rg=0;S.hp++;ftext(P.x+5,P.y-14,'+vida (pupunha)','#ffb36b')}}
+ if(PR.atk&&P.cd<=0){P.atk=.2;P.cd=atkCd();P.hit=new Set();SND.swing()}PR.atk=false;
+ if(P.atk>0){P.atk-=dt;const hb={x:P.x+5+P.fx*11-8,y:P.y+P.fy*11-8-(P.fy===0?2:0),w:16,h:16};const dm=dmg();
+  for(const e of cur.ents)if(!e.dead&&!P.hit.has(e)&&ov(hb,e)){P.hit.add(e);e.hurt(dm,P.x+5,P.y+4)}
+  for(const o of cur.objs)if(o.onHit&&!P.hit.has(o)&&ov(hb,o)){P.hit.add(o);o.onHit()}}
+ if(PR.act){const o=nearestInteract();if(o)o.interact()}PR.act=false;
+ for(const e of cur.ents)if(!e.dead)e.update(dt);cur.ents=cur.ents.filter(e=>!e.dead);
+ for(const p of cur.proj){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;const t=tileAt(p.x,p.y);if(t!=='~'&&SOLID.has(t))p.life=0;if(Math.abs(p.x-(P.x+5))<6&&Math.abs(p.y-(P.y+2))<7){const was=P.inv<=0;hurtPlayer(1,p.x,p.y);if(was&&p.kind==='bolt')ftext(P.x+5,P.y-18,'PONTE H!','#ffe066');p.life=0}}cur.proj=cur.proj.filter(p=>p.life>0);
+ let onExit=false;
+ for(const o of cur.objs){if(!o.enter&&o.kind!=='exit')continue;const inside=ov(P,o);
+  if(o.kind==='exit'){if(inside){onExit=true;if(!P.exitLock){const[d,x,y]=o.dest;loadMap(d,x,y);return}}continue}
+  if(inside&&!o.inside)o.enter();o.inside=inside}
+ if(!onExit)P.exitLock=false;
+ cur.objs=cur.objs.filter(o=>!o.gone);
+ for(const p of cur.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.life-=dt}cur.parts=cur.parts.filter(p=>p.life>0);
+ for(const t of cur.texts){t.y-=14*dt;t.life-=dt}cur.texts=cur.texts.filter(t=>t.life>0);
+ shake=Math.max(0,shake-dt*30);
+ const near=nearestInteract();$('#tB').classList.toggle('near',!!near);cur.near=near;
+ panel();
+ if(boss&&!boss.dead&&boss.awake!==false){const bb=$('#bossbar');bb.hidden=false;bb.classList.toggle('sh',boss.shield>=0);$('#bbName').textContent=boss.name;$('#bbFill').style.width=Math.max(0,boss.hp/boss.max*100)+'%';$('#bbSub').textContent=boss.tries!=null?'Chaves testadas: '+fmt(boss.tries+1)+' de 3,2 × 10^616':boss.shield>=0?'Escudo ativo: corra até o altar!':boss.c&&boss.c.enc&&!S.nameRev?'Nome cifrado! O escudo da roda revela quem ela é.':''}else $('#bossbar').hidden=true;
+ hud()}
+function render(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0d0a18';ctx.fillRect(0,0,cv.width,cv.height);if(!cur)return;
+ const z=ZOOM*DPR;ctx.setTransform(z,0,0,z,0,0);ctx.imageSmoothingEnabled=false;
+ const mw=cur.M.w*16,mh=cur.M.h*16;let cx=mw<VW?(mw-VW)/2:clamp(P.x+5-VW/2,0,mw-VW),cy=mh<VH?(mh-VH)/2:clamp(P.y-VH/2,0,mh-VH);
+ if(shake){cx+=(Math.random()-.5)*shake*.5;cy+=(Math.random()-.5)*shake*.5}
+ cx=Math.round(cx*z)/z;cy=Math.round(cy*z)/z;ctx.translate(-cx,-cy);ctx.drawImage(cur.bg,0,0);
+ const list=[...cur.objs.filter(o=>o.kind==='plate'),...cur.objs.filter(o=>o.kind!=='plate').map(o=>({y:o.y+o.h,d:c=>o.draw(c)})),...cur.ents.map(e=>({y:e.y+e.h,d:c=>e.draw(c)})),{y:P.y+P.h,d:drawPlayer}];
+ for(const o of list)if(o.kind==='plate')o.draw(ctx);
+ list.filter(o=>o.kind!=='plate').sort((a,b)=>a.y-b.y).forEach(o=>o.d(ctx));
+ for(const p of cur.proj){if(p.kind==='fire'){circ(ctx,p.x,p.y,3.5,'#ff6b1e');circ(ctx,p.x,p.y,2,'#ffe07a')}else if(p.kind==='orb'){circ(ctx,p.x,p.y,4,'rgba(125,255,161,.3)');circ(ctx,p.x,p.y,2.2,'#c8ffd6')}else if(p.kind==='bolt'){ctx.strokeStyle='#ffe066';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(p.x-3,p.y-3);ctx.lineTo(p.x+1,p.y-1);ctx.lineTo(p.x-1,p.y+1);ctx.lineTo(p.x+3,p.y+3);ctx.stroke()}else if(p.kind==='card'){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(T*8);ctx.fillStyle='#fff';ctx.fillRect(-2.5,-3.5,5,7);ctx.fillStyle='#c8324a';ctx.fillRect(-1,-1,2,2);ctx.restore()}else{ctx.fillStyle='rgba(143,240,255,.25)';ctx.beginPath();ctx.arc(p.x,p.y,5,0,7);ctx.fill();ctx.fillStyle='#d9f9ff';ctx.font='bold 8px VT323,monospace';ctx.textAlign='center';ctx.fillText(p.ch,p.x,p.y+3)}}
+ for(const p of cur.parts){ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle=p.col;ctx.fillRect(p.x-1,p.y-1,2,2)}ctx.globalAlpha=1;
+ if(cur.near&&!DLG.open&&!OV.cur){const o=cur.near,bx=o.x+o.w/2,by=o.y-16+Math.sin(T*5)*1.5;ctx.fillStyle='#fff3c4';ctx.fillRect(bx-5,by-6,10,10);ctx.fillStyle='#3b2a6b';ctx.font='bold 8px "Pixelify Sans",sans-serif';ctx.textAlign='center';ctx.fillText('!',bx,by+2)}
+ if(cur.M.dark){const sx=P.x+5,sy=P.y;const g=ctx.createRadialGradient(sx,sy,40,sx,sy,190);g.addColorStop(0,'rgba(6,3,14,0)');g.addColorStop(1,'rgba(6,3,14,.82)');ctx.fillStyle=g;ctx.fillRect(cx,cy,VW,VH)}
+ for(const t of cur.texts){ctx.globalAlpha=Math.min(1,t.life*1.5);ctx.font='bold 7px Nunito,sans-serif';ctx.textAlign='center';ctx.lineWidth=2.5;ctx.strokeStyle='#120a1c';ctx.strokeText(t.t,t.x,t.y);ctx.fillStyle=t.col;ctx.fillText(t.t,t.x,t.y)}ctx.globalAlpha=1}
+function drawPlayer(c){const x=P.x,y=P.y;c.fillStyle='#0004';c.beginPath();c.ellipse(x+5,y+8,6,2,0,0,7);c.fill();
+ const moving=(Math.abs(K.right-K.left)+Math.abs(K.down-K.up)+Math.abs(joy.x)+Math.abs(joy.y))>.2;const bob=moving?Math.abs(Math.sin(P.walk))*1.5:0;
+ if(P.inv>0&&(T*20|0)%2)c.globalAlpha=.35;const img=HEROES[S.char]||HEROES.theo;c.save();const fl=P.fx<0;c.translate(x-1+(fl?12:0),y-8-bob);if(fl)c.scale(-1,1);c.drawImage(img,0,0);c.restore();c.globalAlpha=1;
+ if(P.atk>0){const prog=1-P.atk/.2,base=Math.atan2(P.fy,P.fx),a=base-1.2+prog*2.4,cx=x+5,cy=y-1,len=S.sword?15:12;c.strokeStyle=S.sword?'#9ff6ff':'#e8eef8';c.lineWidth=S.sword?2.5:2;c.beginPath();c.moveTo(cx+Math.cos(a)*3,cy+Math.sin(a)*3);c.lineTo(cx+Math.cos(a)*len,cy+Math.sin(a)*len);c.stroke();c.strokeStyle=S.sword?'rgba(143,240,255,.5)':'rgba(255,255,255,.35)';c.lineWidth=1;c.beginPath();c.arc(cx,cy,len-1,base-1.2,a);c.stroke()}}
+let last=0;function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(cur&&!DLG.open&&!OV.cur)update(dt);else if(cur){T+=dt;PR.atk=PR.act=false}render();requestAnimationFrame(loop)}
+
+/* ============ botões / título ============ */
+$('#bBook').addEventListener('click',()=>{if(!DLG.open)openCodex()});
+$('#bStats').addEventListener('click',()=>{if(!DLG.open)openStats()});
+$('#bKeys').addEventListener('click',()=>{if(!DLG.open&&S.keys)showKeys()});
+$('#bScroll').addEventListener('click',()=>{if(!DLG.open)openBreak()});
+function title(){const sv=SV;openOv({closable:false,render:()=>`<div class="title"><h1>Criptória</h1><div class="sub">A Lâmina Primordial</div>
+ <p>Os segredos do reino estão no topo da torre, guardados por alguém de nome cifrado. Vença os guardiões da floresta, do templo e da cripta, aprenda a cifrar e decifrar como os grandes criptógrafos da história e forje uma lâmina que nenhum dragão consegue quebrar.</p>
+ <p style="font-size:14px"><kbd>WASD</kbd> andar · <kbd>J</kbd>/<kbd>Espaço</kbd> atacar · <kbd>E</kbd> interagir · <kbd>G</kbd> grimório. No celular, use os controles na tela.</p>
+ ${sv?`<button class="btn gold" data-c="1">Continuar</button><button class="btn" data-n="1">Novo jogo</button>`:`<button class="btn gold" data-n="1">Começar a aventura</button>`}</div>`,
+ click:d=>{booted=true;if(d.c){S=sv;closeOv();const go=()=>{const E={temple:['temple',14,25],crypt:['crypt',2,14],arena:['tower',14,5],lair:['hub',30,3]}[S.map]||[S.map,S.tx,S.ty];if(S.hp<=0)S.hp=S.maxHp;loadMap(...E)};if(S.char)go();else openChars(ch=>{S.char=ch;go()})}
+  if(d.n){closeOv();openChars(ch=>{S=fresh();S.char=ch;loadMap('hub',14,17);setTimeout(()=>say([N('','Você acorda na praça da Vila de Cifrália. Uma senhora de manto roxo acena para você.'),N('','Aproxime-se da <em>Sábia Ada</em> e interaja com ela.')]),700)})}}})}
+loadMap('hub',14,17);title();requestAnimationFrame(loop);
+window.__G={get S(){return S},get cur(){return cur},get boss(){return boss},P,loadMap,MAPS,openStats,openChars,gainXP,openForge,openOracle,openBreak,openShield,openVigAltar,openCodex,victory,showKeys};
+}
+</script>
+</body>
+</html>
